@@ -7,6 +7,7 @@ import { pool, closePool, getPoolStats } from "./db";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { getCacheHealth, warmCache } from "./cache";
+import { generalRateLimit, apiRateLimit } from "./rateLimit";
 import "./types";
 
 const app = express();
@@ -41,6 +42,10 @@ app.use(compression({
   }
 }));
 
+// Apply rate limiting before parsing
+app.use('/api/', apiRateLimit.middleware());
+app.use(generalRateLimit.middleware());
+
 // Optimized JSON parsing with size limits
 app.use(express.json({ 
   limit: '50mb', // Increased for image uploads
@@ -59,20 +64,34 @@ app.use(session({
     pool: pool,
     tableName: 'session',
     createTableIfMissing: true,
+    pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes
+    errorLog: process.env.NODE_ENV === 'development' ? console.error : () => {},
   }),
   secret: process.env.SESSION_SECRET || 'dreambeesart-secret-key',
   resave: false,
   saveUninitialized: true,
+  rolling: true, // Reset expiration on activity
+  name: 'dreambeesart.sid', // Custom session cookie name
   cookie: {
     secure: false, // Set to true in production with HTTPS
-    maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+    httpOnly: true,
+    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    sameSite: 'lax',
   }
 }));
 
+// Enhanced performance monitoring and logging middleware
 app.use((req, res, next) => {
-  const start = Date.now();
+  const start = process.hrtime.bigint();
   const path = req.path;
   let capturedJsonResponse: Record<string, any> | undefined = undefined;
+
+  // Add cache control headers for API responses
+  if (path.startsWith('/api/')) {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
 
   const originalResJson = res.json;
   res.json = function (bodyJson, ...args) {
@@ -81,9 +100,17 @@ app.use((req, res, next) => {
   };
 
   res.on("finish", () => {
-    const duration = Date.now() - start;
+    const end = process.hrtime.bigint();
+    const duration = Number(end - start) / 1000000; // Convert to milliseconds
+    
     if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
+      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration.toFixed(0)}ms`;
+      
+      // Log slow queries with warning
+      if (duration > 100) {
+        logLine = `🐌 SLOW: ${logLine}`;
+      }
+      
       if (capturedJsonResponse) {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
@@ -96,38 +123,112 @@ app.use((req, res, next) => {
     }
   });
 
+  // Set response time header before response is sent
+  res.setHeader('X-Response-Time', '0ms');
+
   next();
 });
 
 (async () => {
+  // Initialize cache warming
+  await warmCache();
+
   const server = await registerRoutes(app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  // Health check endpoint with performance metrics
+  app.get('/health', async (req, res) => {
+    try {
+      const [poolStats, cacheHealth] = await Promise.all([
+        getPoolStats(),
+        getCacheHealth()
+      ]);
+
+      res.json({
+        status: 'healthy',
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+        memory: process.memoryUsage(),
+        database: {
+          pool: poolStats,
+          connected: true
+        },
+        cache: cacheHealth,
+        performance: {
+          pid: process.pid,
+          version: process.version,
+          platform: process.platform
+        }
+      });
+    } catch (error) {
+      res.status(503).json({
+        status: 'unhealthy',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Enterprise-grade error handler
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
-    res.status(status).json({ message });
-    throw err;
+    // Log detailed error information for monitoring
+    console.error(`Error ${status} on ${req.method} ${req.path}:`, {
+      error: err.message,
+      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+      timestamp: new Date().toISOString(),
+      userAgent: req.get('User-Agent'),
+      ip: req.ip
+    });
+
+    res.status(status).json({ 
+      message,
+      ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
+    });
   });
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
+  // Setup Vite or static serving
   if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
     serveStatic(app);
   }
 
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
+  // Graceful shutdown handling
+  const gracefulShutdown = async (signal: string) => {
+    console.log(`Received ${signal}. Starting graceful shutdown...`);
+    
+    server.close(async () => {
+      console.log('HTTP server closed.');
+      
+      try {
+        await closePool();
+        console.log('Database connections closed.');
+        process.exit(0);
+      } catch (error) {
+        console.error('Error during shutdown:', error);
+        process.exit(1);
+      }
+    });
+
+    // Force exit after 30 seconds
+    setTimeout(() => {
+      console.error('Could not close connections in time, forcefully shutting down');
+      process.exit(1);
+    }, 30000);
+  };
+
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
   const port = 5000;
   server.listen({
     port,
     host: "0.0.0.0",
     reusePort: true,
   }, () => {
-    log(`serving on port ${port}`);
+    log(`🚀 DreamBeesArt server running on port ${port}`);
+    log(`📊 Health check available at http://localhost:${port}/health`);
+    log(`🔧 Environment: ${process.env.NODE_ENV || 'development'}`);
   });
 })();
