@@ -246,20 +246,32 @@ export default function ChatContainer() {
         )}
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto momentum-scroll gpu-accelerated">
           {!isMobile || activeTab === 'chat' ? (
             <div className="max-w-3xl mx-auto px-4 py-8">
               {messagesLoading ? (
                 <div className="flex items-center justify-center h-96">
-                  <div className="text-center">
-                    <div className="flux-gradient w-6 h-6 rounded-full mx-auto mb-2 animate-pulse"></div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Loading messages...</p>
+                  <div className="text-center scale-in">
+                    <div className="relative">
+                      <div className="flux-gradient w-12 h-12 rounded-2xl mx-auto mb-4 neural-pulse flex items-center justify-center shadow-lg">
+                        <Sparkles className="h-6 w-6 text-white" />
+                      </div>
+                      <div className="absolute inset-0 flux-gradient w-12 h-12 rounded-2xl mx-auto animate-ping opacity-20"></div>
+                    </div>
+                    <p className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">Awakening the studio...</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Preparing your creative workspace</p>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-6">
-                  {allMessages.map((message) => (
-                    <MessageBubble key={message.id} message={message} />
+                <div className="space-y-8">
+                  {allMessages.map((message, index) => (
+                    <div 
+                      key={message.id} 
+                      className="message-enter"
+                      style={{ animationDelay: `${index * 100}ms` }}
+                    >
+                      <MessageBubble message={message} />
+                    </div>
                   ))}
                   <div ref={messagesEndRef} />
                 </div>

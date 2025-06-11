@@ -231,3 +231,48 @@
     transform: scale(1.05);
   }
 }
+
+/* Mobile-specific enhancements */
+@media (max-width: 768px) {
+  /* Safe area support for mobile devices */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* iOS-style momentum scrolling */
+  .momentum-scroll {
+    -webkit-overflow-scrolling: touch;
+    overflow-scrolling: touch;
+  }
+
+  /* Advanced touch interactions */
+  .touch-manipulation {
+    touch-action: manipulation;
+  }
+
+  /* Optimized for mobile performance */
+  .gpu-accelerated {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+  }
+
+  /* Scale utilities for mobile */
+  .scale-101 {
+    transform: scale(1.01);
+  }
+
+  .scale-102 {
+    transform: scale(1.02);
+  }
+
+  /* Enhanced tap targets for mobile */
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
