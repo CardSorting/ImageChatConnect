@@ -120,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const processingMessage = await storage.createMessage({
         sessionId: parseInt(sessionId),
         type: "processing",
-        content: "Processing your image edit...",
+        content: "Creating your artistic masterpiece...",
         sender: "ai",
         metadata: { processing: true }
       });
@@ -213,7 +213,7 @@ async function processImageWithFlux(imageUrl: string, prompt: string, imageId: n
       const successMessage = await storage.createMessage({
         sessionId: sessionId,
         type: "image",
-        content: "Perfect! I've edited your image according to your request. Here's the result:",
+        content: "✨ Your artistic vision has come to life! Here's your beautiful creation:",
         sender: "ai",
         metadata: { 
           originalImageUrl: imageUrl, 

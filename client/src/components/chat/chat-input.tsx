@@ -75,7 +75,7 @@ export default function ChatInput({ sessionId, onMessageSent }: ChatInputProps) 
       onMessageSent();
       toast({
         title: "Image uploaded",
-        description: "Processing your image edit request...",
+        description: "Creating your artistic masterpiece...",
       });
     },
     onError: (error: Error) => {
@@ -186,7 +186,7 @@ export default function ChatInput({ sessionId, onMessageSent }: ChatInputProps) 
               <Image className="h-8 w-8 text-indigo-600" />
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Drop your image here</h3>
-            <p className="text-gray-600">Release to upload and start editing</p>
+            <p className="text-gray-600">Release to upload and create your dream art</p>
           </div>
         </div>
       )}
@@ -258,7 +258,7 @@ export default function ChatInput({ sessionId, onMessageSent }: ChatInputProps) 
               onKeyDown={handleKeyDown}
               placeholder={
                 selectedFile
-                  ? "Describe how you'd like to edit the image..."
+                  ? "Describe your artistic vision - what magic should I add to your image?"
                   : "Type a message..."
               }
               className="pr-12 resize-none min-h-[44px] max-h-[120px]"
