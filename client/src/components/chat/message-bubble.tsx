@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { Download, Share2, Sparkles, User } from "lucide-react";
+import { Download, Share2, Sparkles, User, Heart, Copy, MoreHorizontal } from "lucide-react";
 import ImagePreview from "./image-preview";
+import { useGestures, useProgressiveReveal } from "@/hooks/use-gestures";
 
 interface Message {
   id: number;
@@ -27,8 +28,11 @@ interface MessageBubbleProps {
 
 export default function MessageBubble({ message }: MessageBubbleProps) {
   const [imageError, setImageError] = useState(false);
+  const [isLiked, setIsLiked] = useState(false);
+  const [showActions, setShowActions] = useState(false);
   const isUser = message.sender === "user";
   const isProcessing = message.type === "processing";
+  const { ref, isVisible } = useProgressiveReveal();
 
   const handleDownload = (url: string, filename: string) => {
     const link = document.createElement('a');
@@ -63,8 +67,22 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
     }
   };
 
+  const handleCopyText = () => {
+    navigator.clipboard.writeText(message.content);
+  };
+
+  const gestureHandlers = useGestures({
+    onSwipeLeft: () => !isUser && setShowActions(true),
+    onSwipeRight: () => setShowActions(false),
+    onLongPress: () => setShowActions(!showActions),
+  });
+
   return (
-    <div className="group w-full message-enter">
+    <div 
+      ref={ref}
+      className={`group w-full ${isVisible ? 'progressive-reveal' : 'opacity-0'}`}
+      {...gestureHandlers}
+    >
       <div className={`flex items-start space-x-4 ${isUser ? 'flex-row-reverse space-x-reverse' : ''}`}>
         {/* Avatar */}
         {!isUser && (
@@ -128,28 +146,72 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
                   
                   {!imageError && (
                     <div className="flex items-center justify-between pt-4 border-t border-gray-200/50 dark:border-gray-600/50">
-                      <div className="flex space-x-2">
+                      <div className="flex items-center space-x-2">
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="haptic-feedback text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl px-3 py-2"
-                          onClick={() => handleDownload(message.image!.editedUrl!, 'dreambeesart-creation.jpg')}
+                          className={`elastic-scale context-hover surface-1 text-xs hover:surface-2 rounded-2xl px-4 py-2 transition-all duration-300 ${
+                            isLiked ? 'text-red-500 bg-red-50 dark:bg-red-950/30' : 'text-gray-600 dark:text-gray-400'
+                          }`}
+                          onClick={() => setIsLiked(!isLiked)}
                         >
-                          <Download className="h-4 w-4 mr-2" />
-                          Download
+                          <Heart className={`h-4 w-4 mr-2 ${isLiked ? 'fill-current' : ''}`} />
+                          {isLiked ? 'Loved' : 'Love'}
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="haptic-feedback text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl px-3 py-2"
+                          className="elastic-scale context-hover surface-1 text-xs text-gray-600 dark:text-gray-400 hover:surface-2 rounded-2xl px-4 py-2 transition-all duration-300"
+                          onClick={() => handleDownload(message.image!.editedUrl!, 'dreambeesart-creation.jpg')}
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Save
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="elastic-scale context-hover surface-1 text-xs text-gray-600 dark:text-gray-400 hover:surface-2 rounded-2xl px-4 py-2 transition-all duration-300"
                           onClick={() => handleShare(message.image!.editedUrl!)}
                         >
                           <Share2 className="h-4 w-4 mr-2" />
                           Share
                         </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="elastic-scale context-hover surface-1 text-xs text-gray-600 dark:text-gray-400 hover:surface-2 rounded-2xl p-2 transition-all duration-300"
+                          onClick={() => setShowActions(!showActions)}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                      <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full">
                         {formatTime(message.createdAt)}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Extended Actions Panel */}
+                  {showActions && !imageError && (
+                    <div className="mt-3 p-3 glass-effect rounded-2xl border border-gray-200/30 dark:border-gray-700/30 slide-up">
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="elastic-scale justify-start text-xs h-10 rounded-xl"
+                          onClick={handleCopyText}
+                        >
+                          <Copy className="h-4 w-4 mr-2" />
+                          Copy prompt
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="elastic-scale justify-start text-xs h-10 rounded-xl"
+                        >
+                          <User className="h-4 w-4 mr-2" />
+                          Remix style
+                        </Button>
                       </div>
                     </div>
                   )}
