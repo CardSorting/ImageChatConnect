@@ -32,15 +32,21 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Enterprise-grade middleware stack
+  // Enterprise-grade middleware stack with development-optimized CSP
+  const isDevelopment = process.env.NODE_ENV === 'development';
+  
   app.use(helmet({
-    contentSecurityPolicy: {
+    contentSecurityPolicy: isDevelopment ? false : {
       directives: {
         defaultSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        scriptSrc: ["'self'"],
-        imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'", "wss:", "https:"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+        imgSrc: ["'self'", "data:", "https:", "blob:"],
+        connectSrc: ["'self'", "wss:", "https:", "ws:"],
+        fontSrc: ["'self'", "data:"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'self'"],
+        frameSrc: ["'self'"],
       },
     },
     crossOriginEmbedderPolicy: false
@@ -74,6 +80,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       let userId = req.session.userId;
       
+      // Try cache first for existing user sessions
+      if (userId) {
+        const cachedSession = await CacheService.get(`user_session_${userId}`);
+        if (cachedSession) {
+          ConnectionOptimizer.recordQuery(Date.now() - startTime);
+          return res.json(cachedSession);
+        }
+      }
+      
       // Create new user session if doesn't exist
       if (!userId) {
         const newUser = await storage.createUser({
@@ -86,9 +101,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const sessions = await storage.getChatSessionsByUser(userId);
       
-      // Record performance metrics
-      const duration = Date.now() - startTime;
-      ConnectionOptimizer.recordQuery(duration);
       let session;
       
       if (sessions.length === 0) {
@@ -100,6 +112,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         session = sessions[0];
       }
+      
+      // Cache the session for future requests
+      CacheService.set(`user_session_${userId}`, session, 600); // 10 minutes
+      
+      const duration = Date.now() - startTime;
+      ConnectionOptimizer.recordQuery(duration);
       
       res.json(session);
     } catch (error) {
