@@ -1,4 +1,6 @@
 import { users, chatSessions, messages, images, type User, type InsertUser, type ChatSession, type InsertChatSession, type Message, type InsertMessage, type Image, type InsertImage } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -25,145 +27,110 @@ export interface IStorage {
   updateImage(id: number, updates: Partial<Image>): Promise<Image | undefined>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private chatSessions: Map<number, ChatSession>;
-  private messages: Map<number, Message>;
-  private images: Map<number, Image>;
-  private currentUserId: number;
-  private currentSessionId: number;
-  private currentMessageId: number;
-  private currentImageId: number;
-
-  constructor() {
-    this.users = new Map();
-    this.chatSessions = new Map();
-    this.messages = new Map();
-    this.images = new Map();
-    this.currentUserId = 1;
-    this.currentSessionId = 1;
-    this.currentMessageId = 1;
-    this.currentImageId = 1;
-  }
-
-  // Users
+export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentUserId++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
-  // Chat Sessions
   async getChatSession(id: number): Promise<ChatSession | undefined> {
-    return this.chatSessions.get(id);
+    const [session] = await db.select().from(chatSessions).where(eq(chatSessions.id, id));
+    return session || undefined;
   }
 
   async getChatSessionsByUser(userId: number): Promise<ChatSession[]> {
-    return Array.from(this.chatSessions.values()).filter(
-      (session) => session.userId === userId,
-    );
+    return await db.select().from(chatSessions).where(eq(chatSessions.userId, userId));
   }
 
   async createChatSession(insertSession: InsertChatSession): Promise<ChatSession> {
-    const id = this.currentSessionId++;
-    const session: ChatSession = { 
-      ...insertSession, 
-      id, 
-      createdAt: new Date() 
-    };
-    this.chatSessions.set(id, session);
+    const [session] = await db
+      .insert(chatSessions)
+      .values(insertSession)
+      .returning();
     return session;
   }
 
   async deleteChatSession(id: number): Promise<void> {
-    this.chatSessions.delete(id);
-    // Also delete associated messages and images
-    const sessionMessages = Array.from(this.messages.values()).filter(
-      (msg) => msg.sessionId === id,
-    );
-    for (const msg of sessionMessages) {
-      this.messages.delete(msg.id);
-      const msgImages = Array.from(this.images.values()).filter(
-        (img) => img.messageId === msg.id,
-      );
-      for (const img of msgImages) {
-        this.images.delete(img.id);
-      }
+    // Get all messages for this session to delete associated images
+    const sessionMessages = await db.select().from(messages).where(eq(messages.sessionId, id));
+    
+    // Delete images associated with these messages
+    for (const message of sessionMessages) {
+      await db.delete(images).where(eq(images.messageId, message.id));
     }
+    
+    // Delete messages
+    await db.delete(messages).where(eq(messages.sessionId, id));
+    
+    // Delete session
+    await db.delete(chatSessions).where(eq(chatSessions.id, id));
   }
 
-  // Messages
   async getMessage(id: number): Promise<Message | undefined> {
-    return this.messages.get(id);
+    const [message] = await db.select().from(messages).where(eq(messages.id, id));
+    return message || undefined;
   }
 
   async getMessagesBySession(sessionId: number): Promise<Message[]> {
-    return Array.from(this.messages.values())
-      .filter((msg) => msg.sessionId === sessionId)
-      .sort((a, b) => (a.createdAt?.getTime() || 0) - (b.createdAt?.getTime() || 0));
+    return await db.select().from(messages).where(eq(messages.sessionId, sessionId));
   }
 
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
-    const id = this.currentMessageId++;
-    const message: Message = { 
-      ...insertMessage, 
-      id, 
-      createdAt: new Date() 
-    };
-    this.messages.set(id, message);
+    const [message] = await db
+      .insert(messages)
+      .values(insertMessage)
+      .returning();
     return message;
   }
 
   async updateMessage(id: number, updates: Partial<Message>): Promise<Message | undefined> {
-    const message = this.messages.get(id);
-    if (!message) return undefined;
-    
-    const updatedMessage = { ...message, ...updates };
-    this.messages.set(id, updatedMessage);
-    return updatedMessage;
+    const [message] = await db
+      .update(messages)
+      .set(updates)
+      .where(eq(messages.id, id))
+      .returning();
+    return message || undefined;
   }
 
-  // Images
   async getImage(id: number): Promise<Image | undefined> {
-    return this.images.get(id);
+    const [image] = await db.select().from(images).where(eq(images.id, id));
+    return image || undefined;
   }
 
   async getImageByMessageId(messageId: number): Promise<Image | undefined> {
-    return Array.from(this.images.values()).find(
-      (img) => img.messageId === messageId,
-    );
+    const [image] = await db.select().from(images).where(eq(images.messageId, messageId));
+    return image || undefined;
   }
 
   async createImage(insertImage: InsertImage): Promise<Image> {
-    const id = this.currentImageId++;
-    const image: Image = { 
-      ...insertImage, 
-      id, 
-      createdAt: new Date() 
-    };
-    this.images.set(id, image);
+    const [image] = await db
+      .insert(images)
+      .values(insertImage)
+      .returning();
     return image;
   }
 
   async updateImage(id: number, updates: Partial<Image>): Promise<Image | undefined> {
-    const image = this.images.get(id);
-    if (!image) return undefined;
-    
-    const updatedImage = { ...image, ...updates };
-    this.images.set(id, updatedImage);
-    return updatedImage;
+    const [image] = await db
+      .update(images)
+      .set(updates)
+      .where(eq(images.id, id))
+      .returning();
+    return image || undefined;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
