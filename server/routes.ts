@@ -36,7 +36,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const isDevelopment = process.env.NODE_ENV === 'development';
   
   app.use(helmet({
-    contentSecurityPolicy: isDevelopment ? false : {
+    contentSecurityPolicy: isDevelopment ? {
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://replit.com"],
+        imgSrc: ["'self'", "data:", "https:", "blob:"],
+        connectSrc: ["'self'", "wss:", "https:", "ws:"],
+        fontSrc: ["'self'", "data:"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'self'"],
+        frameSrc: ["'self'"],
+      },
+    } : {
       directives: {
         defaultSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
@@ -126,6 +138,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get messages for a session with optimized caching
+  app.get("/api/chat/messages", async (req, res) => {
+    const sessionId = req.query.sessionId as string;
+    if (!sessionId) {
+      return res.json([]);
+    }
+    
+    const startTime = Date.now();
+    try {
+      const sessionIdNum = parseInt(sessionId);
+      
+      // Try cache first for ultra-fast response
+      const cacheKey = `messages_with_images_${sessionIdNum}`;
+      const cachedResult = await CacheService.get(cacheKey);
+      if (cachedResult) {
+        ConnectionOptimizer.recordQuery(Date.now() - startTime);
+        return res.json(cachedResult);
+      }
+      
+      const messages = await storage.getMessagesBySession(sessionIdNum);
+      
+      // Batch load images efficiently to reduce database calls
+      const messageIds = messages.map(m => m.id);
+      const allImages = await Promise.all(
+        messageIds.map(id => storage.getImageByMessageId(id))
+      );
+      
+      // Create efficient mapping
+      const imageMap = new Map();
+      allImages.forEach((image, index) => {
+        if (image) imageMap.set(messageIds[index], image);
+      });
+      
+      const messagesWithImages = messages.map(message => {
+        const image = imageMap.get(message.id);
+        return image ? { ...message, image } : message;
+      });
+      
+      // Cache result for 5 minutes
+      CacheService.set(cacheKey, messagesWithImages, 300);
+      
+      const duration = Date.now() - startTime;
+      ConnectionOptimizer.recordQuery(duration);
+      
+      res.json(messagesWithImages);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get messages" });
+    }
+  });
+
+  // Alternative route for direct session ID parameter
   app.get("/api/chat/messages/:sessionId", async (req, res) => {
     const startTime = Date.now();
     try {

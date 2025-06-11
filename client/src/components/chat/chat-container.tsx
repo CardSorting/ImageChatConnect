@@ -46,10 +46,13 @@ export default function ChatContainer() {
     queryKey: ["/api/chat/session"],
   });
 
-  // Get messages
+  // Get messages with query parameter
   const { data: messages = [], isLoading: messagesLoading, refetch: refetchMessages } = useQuery<Message[]>({
-    queryKey: ["/api/chat/messages", session?.id],
+    queryKey: ["/api/chat/messages", { sessionId: session?.id }],
     enabled: !!session?.id,
+    staleTime: 1000 * 30, // 30 seconds cache for messages
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
   });
 
   // Clear chat mutation
