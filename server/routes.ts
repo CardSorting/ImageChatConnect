@@ -151,9 +151,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "No user session found" });
       }
       
+      // Generate a unique session name
+      const sessionCount = (await storage.getChatSessionsByUser(userId)).length;
+      const timestamp = new Date().toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: false 
+      });
+      const sessionNames = [
+        `Creative Studio ${timestamp}`,
+        `Art Workshop ${timestamp}`,
+        `Design Session ${timestamp}`,
+        `Imagination Lab ${timestamp}`,
+        `Visual Journey ${timestamp}`
+      ];
+      
       const newSession = await storage.createChatSession({
         userId: userId,
-        title: `Chat ${Date.now()}`
+        title: sessionNames[sessionCount % sessionNames.length]
       });
       
       res.json(newSession);

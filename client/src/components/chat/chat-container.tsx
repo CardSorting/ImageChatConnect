@@ -35,7 +35,7 @@ interface Message {
 
 export default function ChatContainer() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'chat' | 'profile'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'sessions' | 'profile'>('chat');
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
@@ -79,10 +79,12 @@ export default function ChatContainer() {
       const newSession = await response.json();
       setCurrentSessionId(newSession.id);
       queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
-      toast({
-        title: "New chat created",
-        description: "Started a fresh conversation.",
-      });
+      if (!isMobile) {
+        toast({
+          title: "New chat created",
+          description: newSession.title,
+        });
+      }
     },
     onError: () => {
       toast({
@@ -184,6 +186,103 @@ export default function ChatContainer() {
   };
 
   const allMessages = [welcomeMessage, ...(Array.isArray(messages) ? messages : [])];
+
+  const renderMobileSessions = () => (
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6 fade-in">
+      {/* Header */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center space-x-3">
+          <div className="w-12 h-12 bg-gradient-to-br from-blue-400 via-purple-400 to-pink-400 rounded-2xl flex items-center justify-center shadow-lg">
+            <MessageCircle className="h-6 w-6 text-white" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Chat Sessions</h2>
+        </div>
+        <p className="text-gray-600 dark:text-gray-400">Manage your creative conversations</p>
+      </div>
+
+      {/* New Chat Button */}
+      <Button
+        className="w-full haptic-feedback p-4 h-auto rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white shadow-lg"
+        onClick={handleNewChat}
+        disabled={createSessionMutation.isPending}
+      >
+        <div className="flex items-center space-x-3">
+          <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
+            <MessageCircle className="h-5 w-5 text-white" />
+          </div>
+          <div className="text-left">
+            <div className="font-medium">New Chat Session</div>
+            <div className="text-xs opacity-90">Start a fresh creative conversation</div>
+          </div>
+        </div>
+      </Button>
+
+      {/* Sessions List */}
+      <div className="space-y-3">
+        {sessions.map((session) => (
+          <div 
+            key={session.id}
+            className={`glass-effect rounded-2xl p-4 border transition-all duration-300 cursor-pointer ${
+              currentSessionId === session.id 
+                ? 'border-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-[1.02]' 
+                : 'border-gray-200/30 dark:border-gray-700/30 hover:border-yellow-300 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+            }`}
+            onClick={() => {
+              setCurrentSessionId(session.id);
+              setActiveTab('chat');
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3 flex-1">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                  currentSessionId === session.id 
+                    ? 'bg-yellow-100 dark:bg-yellow-900/30' 
+                    : 'bg-gray-100 dark:bg-gray-800'
+                }`}>
+                  <MessageCircle className={`h-5 w-5 ${
+                    currentSessionId === session.id 
+                      ? 'text-yellow-600 dark:text-yellow-400' 
+                      : 'text-gray-600 dark:text-gray-400'
+                  }`} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className={`font-medium truncate ${
+                    currentSessionId === session.id 
+                      ? 'text-gray-900 dark:text-gray-100' 
+                      : 'text-gray-700 dark:text-gray-300'
+                  }`}>
+                    {session.title}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    {new Date(session.createdAt).toLocaleDateString()}
+                  </div>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-gray-400 hover:text-red-500 p-2"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteSession();
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        ))}
+        
+        {sessions.length === 0 && (
+          <div className="text-center text-gray-400 mt-12">
+            <MessageCircle className="h-16 w-16 mx-auto mb-4 opacity-30" />
+            <p className="text-lg font-medium">No chat sessions yet</p>
+            <p className="text-sm mt-2">Create your first chat to get started</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   const renderMobileProfile = () => (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-8 fade-in">
@@ -324,8 +423,8 @@ export default function ChatContainer() {
 
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto momentum-scroll gpu-accelerated">
-          {!isMobile || activeTab === 'chat' ? (
-            <div className={`max-w-3xl mx-auto ${isMobile ? 'px-3 py-4' : 'px-4 py-8'}`}>
+          {!isMobile ? (
+            <div className="max-w-3xl mx-auto px-4 py-8">
               {messagesLoading ? (
                 <div className="flex items-center justify-center h-96">
                   <div className="text-center scale-in">
@@ -340,7 +439,7 @@ export default function ChatContainer() {
                   </div>
                 </div>
               ) : (
-                <div className={`${isMobile ? 'space-y-6' : 'space-y-8'}`}>
+                <div className="space-y-8">
                   {allMessages.map((message, index) => (
                     <div 
                       key={message.id} 
@@ -355,7 +454,41 @@ export default function ChatContainer() {
               )}
             </div>
           ) : (
-            renderMobileProfile()
+            <>
+              {activeTab === 'chat' && (
+                <div className="max-w-3xl mx-auto px-3 py-4">
+                  {messagesLoading ? (
+                    <div className="flex items-center justify-center h-96">
+                      <div className="text-center scale-in">
+                        <div className="relative">
+                          <div className="flux-gradient w-12 h-12 rounded-2xl mx-auto mb-4 neural-pulse flex items-center justify-center shadow-lg">
+                            <Sparkles className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="absolute inset-0 flux-gradient w-12 h-12 rounded-2xl mx-auto animate-ping opacity-20"></div>
+                        </div>
+                        <p className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">Awakening the studio...</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">Preparing your creative workspace</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {allMessages.map((message, index) => (
+                        <div 
+                          key={message.id} 
+                          className="message-enter"
+                          style={{ animationDelay: `${index * 100}ms` }}
+                        >
+                          <MessageBubble message={message} />
+                        </div>
+                      ))}
+                      <div ref={messagesEndRef} />
+                    </div>
+                  )}
+                </div>
+              )}
+              {activeTab === 'sessions' && renderMobileSessions()}
+              {activeTab === 'profile' && renderMobileProfile()}
+            </>
           )}
         </div>
 
@@ -379,14 +512,16 @@ export default function ChatContainer() {
             <div className="relative flex items-center justify-around py-2">
               {/* Tab Indicator */}
               <div 
-                className={`absolute top-0 left-0 h-1 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full tab-indicator ${
-                  activeTab === 'chat' ? 'w-1/2 translate-x-0' : 'w-1/2 translate-x-full'
+                className={`absolute top-0 left-0 h-1 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full tab-indicator transition-transform duration-300 ${
+                  activeTab === 'chat' ? 'w-1/3 translate-x-0' : 
+                  activeTab === 'sessions' ? 'w-1/3 translate-x-full' : 
+                  'w-1/3 translate-x-[200%]'
                 }`}
               />
               
               <Button
                 variant="ghost"
-                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-2 transition-all duration-300 ${
+                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-1 transition-all duration-300 ${
                   activeTab === 'chat' 
                     ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
                     : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
@@ -399,13 +534,32 @@ export default function ChatContainer() {
                 <span className={`text-xs font-medium transition-all duration-200 ${
                   activeTab === 'chat' ? 'font-semibold' : ''
                 }`}>
-                  Studio
+                  Chat
+                </span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-1 transition-all duration-300 ${
+                  activeTab === 'sessions' 
+                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
+                }`}
+                onClick={() => setActiveTab('sessions')}
+              >
+                <div className={`transition-transform duration-200 ${activeTab === 'sessions' ? 'scale-110' : ''}`}>
+                  <Menu className="h-5 w-5" />
+                </div>
+                <span className={`text-xs font-medium transition-all duration-200 ${
+                  activeTab === 'sessions' ? 'font-semibold' : ''
+                }`}>
+                  Sessions
                 </span>
               </Button>
               
               <Button
                 variant="ghost"
-                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-2 transition-all duration-300 ${
+                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-1 transition-all duration-300 ${
                   activeTab === 'profile' 
                     ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
                     : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
