@@ -248,7 +248,7 @@ export default function ChatContainer() {
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto momentum-scroll gpu-accelerated">
           {!isMobile || activeTab === 'chat' ? (
-            <div className="max-w-3xl mx-auto px-4 py-8">
+            <div className={`max-w-3xl mx-auto ${isMobile ? 'px-3 py-4' : 'px-4 py-8'}`}>
               {messagesLoading ? (
                 <div className="flex items-center justify-center h-96">
                   <div className="text-center scale-in">
@@ -263,7 +263,7 @@ export default function ChatContainer() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-8">
+                <div className={`${isMobile ? 'space-y-6' : 'space-y-8'}`}>
                   {allMessages.map((message, index) => (
                     <div 
                       key={message.id} 
