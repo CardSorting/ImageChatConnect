@@ -67,7 +67,7 @@ export default function ChatContainer() {
       return await response.json();
     },
     enabled: !!activeSessionId,
-    staleTime: 1000 * 5, // 5 seconds cache for messages
+    staleTime: 0, // Always fetch fresh data when invalidated
     refetchInterval: false,
     refetchOnWindowFocus: false,
   });

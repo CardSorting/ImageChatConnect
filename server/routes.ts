@@ -358,6 +358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Invalidate cache for this session's messages
       const cacheKey = `messages_with_images_${parseInt(sessionId)}`;
+      console.log(`Invalidating cache for key: ${cacheKey}`);
       CacheService.delete(cacheKey);
 
       // Process image with FLUX API asynchronously

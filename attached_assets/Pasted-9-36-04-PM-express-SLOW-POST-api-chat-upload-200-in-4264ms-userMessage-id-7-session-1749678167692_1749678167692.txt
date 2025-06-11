@@ -1,0 +1,93 @@
+9:36:04 PM [express] 🐌 SLOW: POST /api/chat/upload 200 in 4264ms :: {"userMessage":{"id":7,"session…
+2025-06-11 15:36:05.09
+0578326c
+User
+9:36:05 PM [express] GET /api/chat/messages/17 200 in 53ms :: []
+2025-06-11 15:41:03.91
+80f86092
+System
+starting up user application
+2025-06-11 15:41:04.22
+80f86092
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-06-11 15:41:04.23
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:04.25
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:04.28
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:04.29
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:04.37
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:04.58
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:04.67
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:05.68
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:06.02
+80f86092
+User
+> rest-express@1.0.0 start
+2025-06-11 15:41:06.02
+80f86092
+User
+> NODE_ENV=production node dist/index.js
+2025-06-11 15:41:07.06
+80f86092
+System
+error proxying request error=dial tcp 127.0.0.1:5000: connect: connection refused
+2025-06-11 15:41:07.13
+80f86092
+User
+Cache warming initiated...
+2025-06-11 15:41:07.20
+80f86092
+User
+9:41:07 PM [express] 🚀 DreamBeesArt server running on port 5000
+2025-06-11 15:41:07.20
+80f86092
+User
+9:41:07 PM [express] 📊 Health check available at http://localhost:5000/health
+2025-06-11 15:41:07.21
+80f86092
+User
+9:41:07 PM [express] 🔧 Environment: production
+2025-06-11 15:41:35.36
+80f86092
+User
+9:41:35 PM [express] 🐌 SLOW: GET /api/chat/sessions 401 in 143ms :: {"error":"No user session found…
+2025-06-11 15:41:35.45
+80f86092
+User
+9:41:35 PM [express] 🐌 SLOW: GET /api/chat/session 200 in 212ms :: {"id":19,"userId":11,"title":"Dr…
+2025-06-11 15:41:35.75
+80f86092
+User
+9:41:35 PM [express] 🐌 SLOW: GET /api/chat/messages/19 200 in 104ms :: []
+2025-06-11 15:42:22.68
+80f86092
+User
+9:42:22 PM [express] 🐌 SLOW: POST /api/chat/upload 200 in 1326ms :: {"userMessage":{"id":10,"sessio…
+2025-06-11 15:42:22.95
+80f86092
+User
+9:42:22 PM [express] GET /api/chat/messages/19 200 in 65ms :: []
