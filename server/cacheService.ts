@@ -70,6 +70,13 @@ export class CacheService {
     cacheManager.set(key, value, ttl);
   }
 
+  // Multi-tier delete with cascading
+  static delete(key: string): void {
+    this.l1Cache.del(key);
+    this.l2Cache.del(key);
+    cacheManager.del(key);
+  }
+
   // Intelligent cache warming for critical queries
   static async warmCriticalData() {
     const criticalQueries = [

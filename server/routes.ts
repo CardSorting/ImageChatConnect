@@ -299,6 +299,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const messageData = insertMessageSchema.parse(req.body);
       const message = await storage.createMessage(messageData);
+      
+      // Invalidate cache for this session's messages
+      const cacheKey = `messages_with_images_${messageData.sessionId}`;
+      CacheService.delete(cacheKey);
+      
       res.json(message);
     } catch (error) {
       res.status(400).json({ error: "Invalid message data" });
@@ -350,6 +355,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sender: "ai",
         metadata: { processing: true }
       });
+
+      // Invalidate cache for this session's messages
+      const cacheKey = `messages_with_images_${parseInt(sessionId)}`;
+      CacheService.delete(cacheKey);
 
       // Process image with FLUX API asynchronously
       processImageWithFlux(imageUrl, prompt, imageRecord.id, processingMessage.id, parseInt(sessionId))
@@ -463,6 +472,10 @@ async function processImageWithFlux(imageUrl: string, prompt: string, imageId: n
         status: "completed"
       });
 
+      // Invalidate cache for this session's messages
+      const cacheKey = `messages_with_images_${sessionId}`;
+      CacheService.delete(cacheKey);
+
     } else {
       throw new Error("No edited image returned from FLUX API");
     }
@@ -481,5 +494,9 @@ async function processImageWithFlux(imageUrl: string, prompt: string, imageId: n
       sender: "ai",
       metadata: { error: true }
     });
+
+    // Invalidate cache for this session's messages
+    const cacheKey = `messages_with_images_${sessionId}`;
+    await CacheService.set(cacheKey, null); // Clear cache
   }
 }
