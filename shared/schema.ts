@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, index, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -13,7 +13,10 @@ export const chatSessions = pgTable("chat_sessions", {
   userId: integer("user_id").references(() => users.id),
   title: text("title").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  userIdIdx: index("chat_sessions_user_id_idx").on(table.userId),
+  createdAtIdx: index("chat_sessions_created_at_idx").on(table.createdAt),
+}));
 
 export const messages = pgTable("messages", {
   id: serial("id").primaryKey(),
@@ -23,7 +26,13 @@ export const messages = pgTable("messages", {
   sender: text("sender", { enum: ["user", "ai"] }).notNull(),
   metadata: jsonb("metadata"), // For storing image URLs, processing status, etc.
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  sessionIdIdx: index("messages_session_id_idx").on(table.sessionId),
+  createdAtIdx: index("messages_created_at_idx").on(table.createdAt),
+  sessionCreatedIdx: index("messages_session_created_idx").on(table.sessionId, table.createdAt),
+  typeIdx: index("messages_type_idx").on(table.type),
+  senderIdx: index("messages_sender_idx").on(table.sender),
+}));
 
 export const images = pgTable("images", {
   id: serial("id").primaryKey(),
@@ -34,7 +43,12 @@ export const images = pgTable("images", {
   falRequestId: text("fal_request_id"),
   status: text("status", { enum: ["uploading", "processing", "completed", "error"] }).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  messageIdIdx: index("images_message_id_idx").on(table.messageId),
+  statusIdx: index("images_status_idx").on(table.status),
+  falRequestIdIdx: index("images_fal_request_id_idx").on(table.falRequestId),
+  createdAtIdx: index("images_created_at_idx").on(table.createdAt),
+}));
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
