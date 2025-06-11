@@ -61,7 +61,28 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getChatSessionsByUser(userId: number): Promise<ChatSession[]> {
-    return await db.select().from(chatSessions).where(eq(chatSessions.userId, userId));
+    const startTime = Date.now();
+    
+    // Try multi-tier cache first
+    const cachedResult = await CacheService.get<ChatSession[]>(CACHE_KEYS.USER_SESSION(userId));
+    if (cachedResult) {
+      ConnectionOptimizer.recordQuery(Date.now() - startTime);
+      return cachedResult;
+    }
+
+    const result = await db
+      .select()
+      .from(chatSessions)
+      .where(eq(chatSessions.userId, userId))
+      .orderBy(desc(chatSessions.createdAt));
+
+    const duration = Date.now() - startTime;
+    ConnectionOptimizer.recordQuery(duration);
+
+    // Cache result in multi-tier system
+    CacheService.set(CACHE_KEYS.USER_SESSION(userId), result, CACHE_TTL.MEDIUM);
+    
+    return result;
   }
 
   async createChatSession(insertSession: InsertChatSession): Promise<ChatSession> {

@@ -4,6 +4,11 @@ import { storage } from "./storage";
 import multer from "multer";
 import { fal } from "@fal-ai/client";
 import { insertMessageSchema, insertImageSchema } from "@shared/schema";
+import { CacheService } from "./cacheService";
+import { ConnectionOptimizer } from "./queryOptimizer";
+import { generalRateLimit, apiRateLimit, uploadRateLimit } from "./rateLimit";
+import compression from "compression";
+import helmet from "helmet";
 import "./types";
 
 // Configure FAL AI client
@@ -27,8 +32,45 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Enterprise-grade middleware stack
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
+        imgSrc: ["'self'", "data:", "https:"],
+        connectSrc: ["'self'", "wss:", "https:"],
+      },
+    },
+    crossOriginEmbedderPolicy: false
+  }));
+  
+  app.use(compression({
+    level: 6,
+    threshold: 1024,
+    filter: (req, res) => {
+      if (req.headers['x-no-compression']) return false;
+      return compression.filter(req, res);
+    }
+  }));
+
+  // Apply rate limiting
+  app.use('/api', generalRateLimit.middleware());
+  app.use('/api/chat', apiRateLimit.middleware());
+  app.use('/api/upload', uploadRateLimit.middleware());
+
+  // Request timeout middleware
+  app.use((req, res, next) => {
+    res.setTimeout(30000, () => {
+      res.status(408).json({ error: 'Request timeout' });
+    });
+    next();
+  });
+
   // Get or create session based on browser session
   app.get("/api/chat/session", async (req, res) => {
+    const startTime = Date.now();
     try {
       let userId = req.session.userId;
       
@@ -43,6 +85,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const sessions = await storage.getChatSessionsByUser(userId);
+      
+      // Record performance metrics
+      const duration = Date.now() - startTime;
+      ConnectionOptimizer.recordQuery(duration);
       let session;
       
       if (sessions.length === 0) {
