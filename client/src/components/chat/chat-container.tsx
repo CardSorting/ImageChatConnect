@@ -5,8 +5,9 @@ import Sidebar from "./sidebar";
 import MessageBubble from "./message-bubble";
 import ChatInput from "./chat-input";
 import { Button } from "@/components/ui/button";
-import { Menu, Settings, Trash2 } from "lucide-react";
+import { Menu, Settings, Trash2, MessageCircle, Sparkles, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface ChatSession {
   id: number;
@@ -34,9 +35,11 @@ interface Message {
 
 export default function ChatContainer() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'chat' | 'profile'>('chat');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   // Get chat session
   const { data: session, isLoading: sessionLoading } = useQuery<ChatSession>({
@@ -120,61 +123,153 @@ export default function ChatContainer() {
 
   const allMessages = [welcomeMessage, ...messages];
 
+  const renderMobileProfile = () => (
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+      {/* Profile Header */}
+      <div className="text-center">
+        <div className="w-20 h-20 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center mx-auto mb-4">
+          <User className="h-10 w-10 text-white" />
+        </div>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Artist</h2>
+        <p className="text-gray-600 dark:text-gray-400">Creating magic with DreamBeesArt</p>
+      </div>
+
+      {/* Session Info */}
+      <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
+        <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-2">Current Session</h3>
+        {session && (
+          <div className="flex items-center space-x-2">
+            <MessageCircle className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+            <span className="text-sm text-gray-600 dark:text-gray-300">{session.title}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className="space-y-3">
+        <Button
+          variant="outline"
+          className="w-full justify-start"
+          onClick={handleClearChat}
+          disabled={clearChatMutation.isPending}
+        >
+          <Trash2 className="h-4 w-4 mr-2" />
+          Clear Chat History
+        </Button>
+        <Button variant="outline" className="w-full justify-start">
+          <Settings className="h-4 w-4 mr-2" />
+          Settings
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex h-screen max-h-screen overflow-hidden bg-white dark:bg-gray-800">
-      {/* Sidebar */}
-      <Sidebar 
-        session={session} 
-        isOpen={sidebarOpen} 
-        onClose={() => setSidebarOpen(false)} 
-      />
+      {/* Desktop Sidebar */}
+      {!isMobile && (
+        <Sidebar 
+          session={session} 
+          isOpen={sidebarOpen} 
+          onClose={() => setSidebarOpen(false)} 
+        />
+      )}
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col relative">
-        {/* Mobile menu button */}
-        <div className="lg:hidden absolute top-4 left-4 z-10">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setSidebarOpen(true)}
-            className="bg-white dark:bg-gray-800 shadow-md"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-        </div>
-
-        {/* Messages Container */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="max-w-3xl mx-auto px-4 py-8">
-            {messagesLoading ? (
-              <div className="flex items-center justify-center h-96">
-                <div className="text-center">
-                  <div className="flux-gradient w-6 h-6 rounded-full mx-auto mb-2 animate-pulse"></div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Loading messages...</p>
-                </div>
+        {/* Mobile Header */}
+        {isMobile && (
+          <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+            <div className="flex items-center space-x-3">
+              <div className="flux-gradient w-8 h-8 rounded-full flex items-center justify-center">
+                <Sparkles className="h-4 w-4 text-white" />
               </div>
-            ) : (
-              <div className="space-y-6">
-                {allMessages.map((message) => (
-                  <MessageBubble key={message.id} message={message} />
-                ))}
-                <div ref={messagesEndRef} />
-              </div>
+              <h1 className="font-semibold text-gray-900 dark:text-gray-100">DreamBeesArt</h1>
+            </div>
+            {activeTab === 'chat' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearChat}
+                disabled={clearChatMutation.isPending}
+                className="text-gray-600 dark:text-gray-400"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
             )}
           </div>
+        )}
+
+        {/* Content Area */}
+        <div className="flex-1 overflow-y-auto">
+          {!isMobile || activeTab === 'chat' ? (
+            <div className="max-w-3xl mx-auto px-4 py-8">
+              {messagesLoading ? (
+                <div className="flex items-center justify-center h-96">
+                  <div className="text-center">
+                    <div className="flux-gradient w-6 h-6 rounded-full mx-auto mb-2 animate-pulse"></div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Loading messages...</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {allMessages.map((message) => (
+                    <MessageBubble key={message.id} message={message} />
+                  ))}
+                  <div ref={messagesEndRef} />
+                </div>
+              )}
+            </div>
+          ) : (
+            renderMobileProfile()
+          )}
         </div>
 
-        {/* Chat Input */}
-        <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-          <div className="max-w-3xl mx-auto">
-            <ChatInput 
-              sessionId={session?.id} 
-              onMessageSent={() => {
-                queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
-              }} 
-            />
+        {/* Chat Input (only show on chat tab for mobile) */}
+        {(!isMobile || activeTab === 'chat') && (
+          <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+            <div className="max-w-3xl mx-auto">
+              <ChatInput 
+                sessionId={session?.id} 
+                onMessageSent={() => {
+                  queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+                }} 
+              />
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Mobile Bottom Navigation */}
+        {isMobile && (
+          <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+            <div className="flex items-center justify-around py-2">
+              <Button
+                variant="ghost"
+                className={`flex-1 flex flex-col items-center py-3 space-y-1 ${
+                  activeTab === 'chat' 
+                    ? 'text-yellow-600 dark:text-yellow-400' 
+                    : 'text-gray-600 dark:text-gray-400'
+                }`}
+                onClick={() => setActiveTab('chat')}
+              >
+                <MessageCircle className="h-5 w-5" />
+                <span className="text-xs font-medium">Chat</span>
+              </Button>
+              <Button
+                variant="ghost"
+                className={`flex-1 flex flex-col items-center py-3 space-y-1 ${
+                  activeTab === 'profile' 
+                    ? 'text-yellow-600 dark:text-yellow-400' 
+                    : 'text-gray-600 dark:text-gray-400'
+                }`}
+                onClick={() => setActiveTab('profile')}
+              >
+                <User className="h-5 w-5" />
+                <span className="text-xs font-medium">Profile</span>
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
