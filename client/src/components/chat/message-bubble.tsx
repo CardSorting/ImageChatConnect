@@ -77,11 +77,15 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
     onLongPress: () => setShowActions(!showActions),
   });
 
+  const { onTouchStart, onTouchMove, onTouchEnd } = gestureHandlers;
+
   return (
     <div 
       ref={ref}
       className={`group w-full ${isVisible ? 'progressive-reveal' : 'opacity-0'}`}
-      {...gestureHandlers}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
     >
       <div className={`flex items-start space-x-4 ${isUser ? 'flex-row-reverse space-x-reverse' : ''}`}>
         {/* Avatar */}

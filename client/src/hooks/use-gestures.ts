@@ -96,12 +96,13 @@ export function useGestures(options: GestureOptions = {}) {
     setIsLongPressing(false);
   }, [onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown, threshold, isLongPressing]);
 
-  return {
+  const touchHandlers = {
     onTouchStart: handleTouchStart,
     onTouchMove: handleTouchMove,
-    onTouchEnd: handleTouchEnd,
-    isLongPressing
+    onTouchEnd: handleTouchEnd
   };
+
+  return { ...touchHandlers, isLongPressing };
 }
 
 // Magnetic attraction hook for premium interactions

@@ -5,9 +5,11 @@ import Sidebar from "./sidebar";
 import MessageBubble from "./message-bubble";
 import ChatInput from "./chat-input";
 import { Button } from "@/components/ui/button";
-import { Menu, Settings, Trash2, MessageCircle, Sparkles, User } from "lucide-react";
+import { FloatingActionButton } from "@/components/ui/floating-action-button";
+import { Menu, Settings, Trash2, MessageCircle, Sparkles, User, Plus, Zap, Image as ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useGestures, useMagnetic } from "@/hooks/use-gestures";
 
 interface ChatSession {
   id: number;
