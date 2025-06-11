@@ -271,7 +271,11 @@ export default function ChatContainer() {
       {/* Desktop Sidebar */}
       {!isMobile && (
         <Sidebar 
-          session={session} 
+          sessions={sessions}
+          currentSessionId={activeSessionId}
+          onSelectSession={handleSelectSession}
+          onNewChat={handleNewChat}
+          onDeleteSession={handleDeleteSession}
           isOpen={sidebarOpen} 
           onClose={() => setSidebarOpen(false)} 
         />
@@ -293,15 +297,26 @@ export default function ChatContainer() {
                 </div>
               </div>
               {activeTab === 'chat' && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleDeleteSession}
-                  disabled={deleteSessionMutation.isPending}
-                  className="haptic-feedback text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleNewChat}
+                    disabled={createSessionMutation.isPending}
+                    className="haptic-feedback text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleDeleteSession}
+                    disabled={deleteSessionMutation.isPending}
+                    className="haptic-feedback text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               )}
             </div>
           </div>
@@ -349,9 +364,9 @@ export default function ChatContainer() {
           <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
             <div className="max-w-3xl mx-auto">
               <ChatInput 
-                sessionId={session?.id} 
+                sessionId={activeSessionId} 
                 onMessageSent={() => {
-                  queryClient.invalidateQueries({ queryKey: ["/api/chat/messages", session?.id] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/chat/messages", activeSessionId] });
                 }} 
               />
             </div>

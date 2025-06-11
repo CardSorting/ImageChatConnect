@@ -10,12 +10,16 @@ interface ChatSession {
 }
 
 interface SidebarProps {
-  session?: ChatSession;
+  sessions: ChatSession[];
+  currentSessionId?: number;
+  onSelectSession: (sessionId: number) => void;
+  onNewChat: () => void;
+  onDeleteSession: (sessionId: number) => void;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function Sidebar({ session, isOpen, onClose }: SidebarProps) {
+export default function Sidebar({ sessions, currentSessionId, onSelectSession, onNewChat, onDeleteSession, isOpen, onClose }: SidebarProps) {
   const SidebarContent = () => (
     <div className="h-full flex flex-col text-white">
       {/* Header */}
@@ -38,9 +42,7 @@ export default function Sidebar({ session, isOpen, onClose }: SidebarProps) {
         <Button 
           variant="ghost" 
           className="w-full justify-start text-gray-300 hover:text-white hover:bg-gray-800 border border-gray-600"
-          onClick={() => {
-            // Handle new chat functionality
-          }}
+          onClick={onNewChat}
         >
           <MessageCircle className="h-4 w-4 mr-2" />
           New chat
@@ -50,12 +52,45 @@ export default function Sidebar({ session, isOpen, onClose }: SidebarProps) {
       {/* Chat Sessions */}
       <div className="flex-1 px-4 pb-4 overflow-y-auto">
         <div className="space-y-1">
-          {session && (
-            <div className="p-3 bg-gray-800 rounded-lg border border-gray-700">
-              <div className="flex items-center space-x-2">
-                <MessageCircle className="h-3 w-3 text-gray-400" />
-                <span className="text-sm text-gray-300 truncate">{session.title}</span>
+          {sessions.map((sessionItem) => (
+            <div 
+              key={sessionItem.id}
+              className={`p-3 rounded-lg border cursor-pointer transition-colors group ${
+                currentSessionId === sessionItem.id 
+                  ? 'bg-gray-800 border-yellow-400' 
+                  : 'bg-gray-900 border-gray-700 hover:bg-gray-800'
+              }`}
+              onClick={() => onSelectSession(sessionItem.id)}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2 flex-1 min-w-0">
+                  <MessageCircle className={`h-4 w-4 ${currentSessionId === sessionItem.id ? 'text-yellow-400' : 'text-gray-400'}`} />
+                  <span className={`text-sm font-medium truncate ${currentSessionId === sessionItem.id ? 'text-white' : 'text-gray-300'}`}>
+                    {sessionItem.title}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-400 hover:text-red-400 opacity-0 group-hover:opacity-100 p-1"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteSession(sessionItem.id);
+                  }}
+                >
+                  <X className="h-3 w-3" />
+                </Button>
               </div>
+              <div className="text-xs text-gray-400 mt-1">
+                {new Date(sessionItem.createdAt).toLocaleDateString()}
+              </div>
+            </div>
+          ))}
+          {sessions.length === 0 && (
+            <div className="text-center text-gray-400 mt-8">
+              <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No chat sessions yet</p>
+              <p className="text-xs">Create your first chat to get started</p>
             </div>
           )}
         </div>
