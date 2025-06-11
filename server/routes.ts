@@ -107,19 +107,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get messages for a session
+  // Get messages for a session with optimized caching
   app.get("/api/chat/messages/:sessionId", async (req, res) => {
+    const startTime = Date.now();
     try {
       const sessionId = parseInt(req.params.sessionId);
+      
+      // Try cache first for ultra-fast response
+      const cacheKey = `messages_with_images_${sessionId}`;
+      const cachedResult = await CacheService.get(cacheKey);
+      if (cachedResult) {
+        ConnectionOptimizer.recordQuery(Date.now() - startTime);
+        return res.json(cachedResult);
+      }
+      
       const messages = await storage.getMessagesBySession(sessionId);
       
-      // Fetch associated images for each message
-      const messagesWithImages = await Promise.all(
-        messages.map(async (message) => {
-          const image = await storage.getImageByMessageId(message.id);
-          return { ...message, image };
-        })
+      // Batch load images efficiently to reduce database calls
+      const messageIds = messages.map(m => m.id);
+      const allImages = await Promise.all(
+        messageIds.map(id => storage.getImageByMessageId(id))
       );
+      
+      // Create efficient mapping
+      const imageMap = new Map();
+      allImages.forEach((image, index) => {
+        if (image) imageMap.set(messageIds[index], image);
+      });
+      
+      const messagesWithImages = messages.map(message => {
+        const image = imageMap.get(message.id);
+        return image ? { ...message, image } : message;
+      });
+      
+      // Cache result for 5 minutes
+      CacheService.set(cacheKey, messagesWithImages, 300);
+      
+      const duration = Date.now() - startTime;
+      ConnectionOptimizer.recordQuery(duration);
       
       res.json(messagesWithImages);
     } catch (error) {

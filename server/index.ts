@@ -8,6 +8,8 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { getCacheHealth, warmCache } from "./cache";
 import { generalRateLimit, apiRateLimit } from "./rateLimit";
+import { CacheService } from "./cacheService";
+import { ConnectionOptimizer } from "./queryOptimizer";
 import "./types";
 
 const app = express();
@@ -103,11 +105,14 @@ app.use((req, res, next) => {
     const end = process.hrtime.bigint();
     const duration = Number(end - start) / 1000000; // Convert to milliseconds
     
+    // Record performance metrics in optimizer
+    ConnectionOptimizer.recordQuery(duration);
+    
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration.toFixed(0)}ms`;
       
-      // Log slow queries with warning
-      if (duration > 100) {
+      // Tighter monitoring threshold for aggressive optimization
+      if (duration > 75) {
         logLine = `🐌 SLOW: ${logLine}`;
       }
       
@@ -130,17 +135,22 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Initialize cache warming
-  await warmCache();
+  // Initialize advanced cache warming and performance systems
+  await Promise.all([
+    warmCache(),
+    CacheService.warmCriticalData()
+  ]);
 
   const server = await registerRoutes(app);
 
-  // Health check endpoint with performance metrics
+  // Advanced health check endpoint with comprehensive metrics
   app.get('/health', async (req, res) => {
     try {
-      const [poolStats, cacheHealth] = await Promise.all([
+      const [poolStats, cacheHealth, connectionMetrics, cacheAnalytics] = await Promise.all([
         getPoolStats(),
-        getCacheHealth()
+        getCacheHealth(),
+        Promise.resolve(ConnectionOptimizer.getMetrics()),
+        Promise.resolve(CacheService.getAnalytics())
       ]);
 
       res.json({
@@ -150,13 +160,19 @@ app.use((req, res, next) => {
         memory: process.memoryUsage(),
         database: {
           pool: poolStats,
-          connected: true
+          connected: true,
+          performance: connectionMetrics
         },
-        cache: cacheHealth,
+        cache: {
+          ...cacheHealth,
+          analytics: cacheAnalytics
+        },
         performance: {
           pid: process.pid,
           version: process.version,
-          platform: process.platform
+          platform: process.platform,
+          avgResponseTime: connectionMetrics.avgResponseTime,
+          slowQueryRatio: connectionMetrics.slowQueryRatio
         }
       });
     } catch (error) {
@@ -194,7 +210,7 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // Graceful shutdown handling
+  // Enterprise-grade graceful shutdown with cache cleanup
   const gracefulShutdown = async (signal: string) => {
     console.log(`Received ${signal}. Starting graceful shutdown...`);
     
@@ -202,8 +218,13 @@ app.use((req, res, next) => {
       console.log('HTTP server closed.');
       
       try {
+        // Clear caches and cleanup before closing
+        CacheService.clearExpired();
+        ConnectionOptimizer.resetMetrics();
+        
         await closePool();
         console.log('Database connections closed.');
+        console.log('Cache cleared and metrics reset.');
         process.exit(0);
       } catch (error) {
         console.error('Error during shutdown:', error);
@@ -211,11 +232,11 @@ app.use((req, res, next) => {
       }
     });
 
-    // Force exit after 30 seconds
+    // Force exit after 15 seconds for faster recovery
     setTimeout(() => {
       console.error('Could not close connections in time, forcefully shutting down');
       process.exit(1);
-    }, 30000);
+    }, 15000);
   };
 
   process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
