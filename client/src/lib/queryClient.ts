@@ -62,22 +62,22 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       queryFn: getQueryFn({ on401: "throw" }),
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      gcTime: 1000 * 60 * 30, // 30 minutes garbage collection
+      staleTime: 1000 * 60 * 2, // 2 minutes for faster updates
+      gcTime: 1000 * 60 * 10, // 10 minutes garbage collection for memory efficiency
       refetchOnWindowFocus: false,
       refetchOnReconnect: 'always',
       networkMode: 'online',
       retry: (failureCount, error: any) => {
         if (error?.message?.includes("401") || error?.message?.includes("403")) return false;
         if (error?.message?.includes("timeout")) return failureCount < 2;
-        return failureCount < 3;
+        return failureCount < 2; // Reduced retries for faster failure detection
       },
-      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+      retryDelay: (attemptIndex) => Math.min(500 * 2 ** attemptIndex, 5000), // Faster retry with lower max delay
     },
     mutations: {
       networkMode: 'online',
       retry: 1,
-      retryDelay: 1000,
+      retryDelay: 500, // Faster mutation retries
     },
   },
 });
