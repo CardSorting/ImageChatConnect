@@ -5,7 +5,7 @@ import Sidebar from "./sidebar";
 import MessageBubble from "./message-bubble";
 import ChatInput from "./chat-input";
 import { Button } from "@/components/ui/button";
-import { Menu, Settings, Trash2 } from "lucide-react";
+import { Menu, Settings, Trash2, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface ChatSession {
@@ -34,39 +34,76 @@ interface Message {
 
 export default function ChatContainer() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  // Get chat session
-  const { data: session, isLoading: sessionLoading } = useQuery<ChatSession>({
-    queryKey: ["/api/chat/session"],
+  // Get all chat sessions
+  const { data: sessions = [], isLoading: sessionsLoading } = useQuery<ChatSession[]>({
+    queryKey: ["/api/chat/sessions"],
   });
 
-  // Get messages
+  // Get current session (either selected or first available)
+  const currentSession = currentSessionId 
+    ? sessions.find(s => s.id === currentSessionId) 
+    : sessions[0];
+
+  // Set current session ID when sessions load
+  useEffect(() => {
+    if (sessions.length > 0 && !currentSessionId) {
+      setCurrentSessionId(sessions[0].id);
+    }
+  }, [sessions, currentSessionId]);
+
+  // Get messages for current session
   const { data: messages = [], isLoading: messagesLoading, refetch: refetchMessages } = useQuery<Message[]>({
-    queryKey: ["/api/chat/messages", session?.id],
-    enabled: !!session?.id,
+    queryKey: ["/api/chat/messages", currentSession?.id],
+    enabled: !!currentSession?.id,
+  });
+
+  // Create new session mutation
+  const createSessionMutation = useMutation({
+    mutationFn: async (): Promise<ChatSession> => {
+      return apiRequest("POST", "/api/chat/session", {
+        title: `DreamBeesArt Studio ${new Date().toLocaleDateString()}`
+      });
+    },
+    onSuccess: (newSession: ChatSession) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
+      setCurrentSessionId(newSession.id);
+      toast({
+        title: "New studio created",
+        description: "Ready for your next artistic creation.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create new studio.",
+        variant: "destructive",
+      });
+    },
   });
 
   // Clear chat mutation
   const clearChatMutation = useMutation({
     mutationFn: async () => {
-      if (!session) throw new Error("No session");
-      return apiRequest("DELETE", `/api/chat/session/${session.id}`);
+      if (!currentSession) throw new Error("No session");
+      return apiRequest("DELETE", `/api/chat/session/${currentSession.id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/session"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
       toast({
-        title: "Chat cleared",
+        title: "Studio cleared",
         description: "Your chat history has been cleared.",
       });
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to clear chat.",
+        description: "Failed to clear studio.",
         variant: "destructive",
       });
     },
@@ -98,7 +135,16 @@ export default function ChatContainer() {
     }
   };
 
-  if (sessionLoading) {
+  const handleCreateNewSession = () => {
+    createSessionMutation.mutate();
+  };
+
+  const handleSelectSession = (sessionId: number) => {
+    setCurrentSessionId(sessionId);
+    setSidebarOpen(false);
+  };
+
+  if (sessionsLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">
@@ -111,7 +157,7 @@ export default function ChatContainer() {
 
   const welcomeMessage: Message = {
     id: 0,
-    sessionId: session?.id || 0,
+    sessionId: currentSession?.id || 0,
     type: "text",
     content: "Welcome to DreamBeesArt! 🎨 Upload any image and describe your creative vision. I can add magical elements, transform scenes, change colors, or bring your wildest artistic dreams to life!",
     sender: "ai",
@@ -124,9 +170,12 @@ export default function ChatContainer() {
     <div className="flex h-screen max-h-screen overflow-hidden">
       {/* Sidebar */}
       <Sidebar 
-        session={session} 
+        sessions={sessions}
+        currentSession={currentSession}
         isOpen={sidebarOpen} 
-        onClose={() => setSidebarOpen(false)} 
+        onClose={() => setSidebarOpen(false)}
+        onSelectSession={handleSelectSession}
+        onCreateSession={handleCreateNewSession}
       />
 
       {/* Main Chat Area */}
@@ -152,8 +201,18 @@ export default function ChatContainer() {
               <Button
                 variant="ghost"
                 size="sm"
+                onClick={handleCreateNewSession}
+                disabled={createSessionMutation.isPending}
+                title="Create new studio"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={handleClearChat}
                 disabled={clearChatMutation.isPending}
+                title="Clear current studio"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

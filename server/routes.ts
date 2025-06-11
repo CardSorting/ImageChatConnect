@@ -26,6 +26,16 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Get all chat sessions for user
+  app.get("/api/chat/sessions", async (req, res) => {
+    try {
+      const sessions = await storage.getChatSessionsByUser(1); // Default user ID
+      res.json(sessions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get chat sessions" });
+    }
+  });
+
   // Get or create default chat session
   app.get("/api/chat/session", async (req, res) => {
     try {
@@ -40,6 +50,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       } else {
         session = sessions[0];
+      }
+      
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get chat session" });
+    }
+  });
+
+  // Create new chat session
+  app.post("/api/chat/session", async (req, res) => {
+    try {
+      const { title } = req.body;
+      const session = await storage.createChatSession({
+        userId: 1,
+        title: title || "New DreamBeesArt Studio"
+      });
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create chat session" });
+    }
+  });
+
+  // Get specific chat session
+  app.get("/api/chat/session/:sessionId", async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.sessionId);
+      const session = await storage.getChatSession(sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
       }
       
       res.json(session);
