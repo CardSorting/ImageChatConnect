@@ -300,54 +300,84 @@ export default function ChatContainer() {
 
         {/* Mobile Bottom Navigation */}
         {isMobile && (
-          <div className="glass-effect border-t border-gray-200/20 dark:border-gray-700/20 pb-safe">
+          <div className="glass-effect border-t border-gray-200/20 dark:border-gray-700/20 pb-safe backdrop-blur-xl">
             <div className="relative flex items-center justify-around py-2">
-              {/* Tab Indicator */}
+              {/* Liquid Tab Indicator */}
               <div 
-                className={`absolute top-0 left-0 h-1 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full tab-indicator ${
+                className={`absolute top-0 left-0 h-1 liquid-morph bg-gradient-to-r from-yellow-400 via-orange-500 to-red-400 tab-indicator ${
                   activeTab === 'chat' ? 'w-1/2 translate-x-0' : 'w-1/2 translate-x-full'
+                }`}
+              />
+              
+              {/* Ambient Background Glow */}
+              <div 
+                className={`absolute inset-0 opacity-20 transition-all duration-500 ${
+                  activeTab === 'chat' 
+                    ? 'bg-gradient-to-r from-yellow-400/20 to-transparent' 
+                    : 'bg-gradient-to-l from-yellow-400/20 to-transparent'
                 }`}
               />
               
               <Button
                 variant="ghost"
-                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-2 transition-all duration-300 ${
+                className={`elastic-scale flex-1 flex flex-col items-center py-3 space-y-1 rounded-3xl mx-2 transition-all duration-500 smart-shadow relative z-10 ${
                   activeTab === 'chat' 
-                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
+                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50/80 dark:bg-yellow-950/50 surface-3 breathe' 
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:surface-1'
                 }`}
                 onClick={() => setActiveTab('chat')}
               >
-                <div className={`transition-transform duration-200 ${activeTab === 'chat' ? 'scale-110' : ''}`}>
+                <div className={`transition-all duration-300 ${activeTab === 'chat' ? 'scale-110 rotate-12' : 'hover:scale-105'}`}>
                   <MessageCircle className="h-5 w-5" />
                 </div>
-                <span className={`text-xs font-medium transition-all duration-200 ${
-                  activeTab === 'chat' ? 'font-semibold' : ''
+                <span className={`text-xs font-medium transition-all duration-300 ${
+                  activeTab === 'chat' ? 'font-bold tracking-wide' : ''
                 }`}>
                   Studio
                 </span>
+                {activeTab === 'chat' && (
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full animate-pulse shadow-lg" />
+                )}
               </Button>
               
               <Button
                 variant="ghost"
-                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-2 transition-all duration-300 ${
+                className={`elastic-scale flex-1 flex flex-col items-center py-3 space-y-1 rounded-3xl mx-2 transition-all duration-500 smart-shadow relative z-10 ${
                   activeTab === 'profile' 
-                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
+                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50/80 dark:bg-yellow-950/50 surface-3 breathe' 
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:surface-1'
                 }`}
                 onClick={() => setActiveTab('profile')}
               >
-                <div className={`transition-transform duration-200 ${activeTab === 'profile' ? 'scale-110' : ''}`}>
+                <div className={`transition-all duration-300 ${activeTab === 'profile' ? 'scale-110 rotate-12' : 'hover:scale-105'}`}>
                   <User className="h-5 w-5" />
                 </div>
-                <span className={`text-xs font-medium transition-all duration-200 ${
-                  activeTab === 'profile' ? 'font-semibold' : ''
+                <span className={`text-xs font-medium transition-all duration-300 ${
+                  activeTab === 'profile' ? 'font-bold tracking-wide' : ''
                 }`}>
                   Profile
                 </span>
+                {activeTab === 'profile' && (
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-gradient-to-r from-blue-400 to-purple-500 rounded-full animate-pulse shadow-lg" />
+                )}
               </Button>
             </div>
           </div>
+        )}
+
+        {/* Floating Quick Actions for Mobile */}
+        {isMobile && activeTab === 'chat' && !messagesLoading && (
+          <FloatingActionButton
+            position="bottom-right"
+            className="mb-20 mr-4"
+            onClick={() => {
+              // Scroll to input
+              const inputElement = document.querySelector('textarea');
+              inputElement?.focus();
+            }}
+          >
+            <Plus className="h-6 w-6" />
+          </FloatingActionButton>
         )}
       </div>
     </div>
