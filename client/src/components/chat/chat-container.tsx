@@ -45,6 +45,8 @@ export default function ChatContainer() {
   // Get all sessions
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery<ChatSession[]>({
     queryKey: ["/api/chat/sessions"],
+    staleTime: 0, // Always refetch to ensure fresh data
+    gcTime: 1000 * 60, // Keep in cache for 1 minute
   });
 
   // Get current session (either selected or most recent)
@@ -77,8 +79,14 @@ export default function ChatContainer() {
     },
     onSuccess: async (response) => {
       const newSession = await response.json();
+      
+      // Optimistically update the sessions list
+      queryClient.setQueryData<ChatSession[]>(["/api/chat/sessions"], (oldSessions) => {
+        return oldSessions ? [newSession, ...oldSessions] : [newSession];
+      });
+      
       setCurrentSessionId(newSession.id);
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
+      
       if (!isMobile) {
         toast({
           title: "New chat created",
@@ -93,7 +101,7 @@ export default function ChatContainer() {
         variant: "destructive",
       });
     },
-    retry: false, // Prevent automatic retries that could cause duplicates
+    retry: false,
   });
 
   // Delete session mutation
@@ -101,12 +109,16 @@ export default function ChatContainer() {
     mutationFn: async (sessionId: number) => {
       return apiRequest("DELETE", `/api/chat/session/${sessionId}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
+    onSuccess: async (_, sessionId) => {
+      // Optimistically update the sessions list
+      queryClient.setQueryData<ChatSession[]>(["/api/chat/sessions"], (oldSessions) => {
+        return oldSessions ? oldSessions.filter(s => s.id !== sessionId) : [];
+      });
+      
       queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
       
       // Switch to another session or create new one if no sessions left
-      const remainingSessions = sessions.filter(s => s.id !== activeSessionId);
+      const remainingSessions = sessions.filter(s => s.id !== sessionId);
       if (remainingSessions.length > 0) {
         setCurrentSessionId(remainingSessions[0].id);
       } else {
