@@ -162,11 +162,8 @@ export default function ChatContainer() {
     }
   }, [messages, refetchMessages]);
 
-  const handleDeleteSession = () => {
-    if (!activeSessionId) return;
-    if (window.confirm("Are you sure you want to delete this chat session?")) {
-      deleteSessionMutation.mutate(activeSessionId);
-    }
+  const handleDeleteSession = (sessionId: number) => {
+    deleteSessionMutation.mutate(sessionId);
   };
 
   const handleNewChat = () => {
@@ -279,7 +276,7 @@ export default function ChatContainer() {
                 className="text-gray-400 hover:text-red-500 p-2"
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleDeleteSession();
+                  handleDeleteSession(session.id);
                 }}
               >
                 <Trash2 className="h-4 w-4" />
@@ -348,7 +345,7 @@ export default function ChatContainer() {
         <Button
           variant="outline"
           className="w-full justify-start haptic-feedback p-4 h-auto rounded-2xl border-2 hover:border-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-950/30 transition-all duration-300"
-          onClick={handleDeleteSession}
+          onClick={() => activeSessionId && handleDeleteSession(activeSessionId)}
           disabled={deleteSessionMutation.isPending}
         >
           <div className="flex items-center space-x-3">
@@ -424,7 +421,7 @@ export default function ChatContainer() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={handleDeleteSession}
+                    onClick={() => activeSessionId && handleDeleteSession(activeSessionId)}
                     disabled={deleteSessionMutation.isPending}
                     className="haptic-feedback text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl"
                   >
