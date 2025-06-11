@@ -124,41 +124,81 @@ export default function ChatContainer() {
   const allMessages = [welcomeMessage, ...messages];
 
   const renderMobileProfile = () => (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-8 fade-in">
       {/* Profile Header */}
-      <div className="text-center">
-        <div className="w-20 h-20 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center mx-auto mb-4">
-          <User className="h-10 w-10 text-white" />
+      <div className="text-center space-y-4">
+        <div className="relative">
+          <div className="w-24 h-24 bg-gradient-to-br from-yellow-400 via-orange-400 to-red-400 rounded-3xl flex items-center justify-center mx-auto shadow-2xl ring-4 ring-yellow-400/20">
+            <User className="h-12 w-12 text-white" />
+          </div>
+          <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-400 rounded-full flex items-center justify-center shadow-lg">
+            <Sparkles className="h-4 w-4 text-white" />
+          </div>
         </div>
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Artist</h2>
-        <p className="text-gray-600 dark:text-gray-400">Creating magic with DreamBeesArt</p>
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Creative Artist</h2>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">Crafting dreams with AI magic</p>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="glass-effect rounded-2xl p-4 text-center border border-gray-200/30 dark:border-gray-700/30">
+          <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{messages.length}</div>
+          <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">Creations</div>
+        </div>
+        <div className="glass-effect rounded-2xl p-4 text-center border border-gray-200/30 dark:border-gray-700/30">
+          <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">Pro</div>
+          <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">Artist Level</div>
+        </div>
       </div>
 
       {/* Session Info */}
-      <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
-        <h3 className="font-medium text-gray-900 dark:text-gray-100 mb-2">Current Session</h3>
+      <div className="glass-effect rounded-3xl p-6 border border-gray-200/30 dark:border-gray-700/30 shadow-lg">
+        <div className="flex items-center space-x-3 mb-4">
+          <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100">Active Session</h3>
+        </div>
         {session && (
-          <div className="flex items-center space-x-2">
-            <MessageCircle className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            <span className="text-sm text-gray-600 dark:text-gray-300">{session.title}</span>
+          <div className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-2xl">
+            <MessageCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+            <span className="text-sm text-gray-700 dark:text-gray-300 font-medium">{session.title}</span>
           </div>
         )}
       </div>
 
       {/* Actions */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         <Button
           variant="outline"
-          className="w-full justify-start"
+          className="w-full justify-start haptic-feedback p-4 h-auto rounded-2xl border-2 hover:border-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-950/30 transition-all duration-300"
           onClick={handleClearChat}
           disabled={clearChatMutation.isPending}
         >
-          <Trash2 className="h-4 w-4 mr-2" />
-          Clear Chat History
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center">
+              <Trash2 className="h-5 w-5 text-red-600 dark:text-red-400" />
+            </div>
+            <div className="text-left">
+              <div className="font-medium text-gray-900 dark:text-gray-100">Clear History</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">Start fresh with a new canvas</div>
+            </div>
+          </div>
         </Button>
-        <Button variant="outline" className="w-full justify-start">
-          <Settings className="h-4 w-4 mr-2" />
-          Settings
+        
+        <Button 
+          variant="outline" 
+          className="w-full justify-start haptic-feedback p-4 h-auto rounded-2xl border-2 hover:border-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-950/30 transition-all duration-300"
+        >
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
+              <Settings className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div className="text-left">
+              <div className="font-medium text-gray-900 dark:text-gray-100">Preferences</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">Customize your studio experience</div>
+            </div>
+          </div>
         </Button>
       </div>
     </div>
@@ -179,24 +219,29 @@ export default function ChatContainer() {
       <div className="flex-1 flex flex-col relative">
         {/* Mobile Header */}
         {isMobile && (
-          <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-            <div className="flex items-center space-x-3">
-              <div className="flux-gradient w-8 h-8 rounded-full flex items-center justify-center">
-                <Sparkles className="h-4 w-4 text-white" />
+          <div className="glass-effect sticky top-0 z-50 slide-up">
+            <div className="flex items-center justify-between p-4">
+              <div className="flex items-center space-x-3">
+                <div className="flux-gradient w-8 h-8 rounded-full flex items-center justify-center neural-pulse">
+                  <Sparkles className="h-4 w-4 text-white" />
+                </div>
+                <div>
+                  <h1 className="font-bold text-gray-900 dark:text-gray-100">DreamBeesArt</h1>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">AI Art Studio</p>
+                </div>
               </div>
-              <h1 className="font-semibold text-gray-900 dark:text-gray-100">DreamBeesArt</h1>
+              {activeTab === 'chat' && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleClearChat}
+                  disabled={clearChatMutation.isPending}
+                  className="haptic-feedback text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
             </div>
-            {activeTab === 'chat' && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleClearChat}
-                disabled={clearChatMutation.isPending}
-                className="text-gray-600 dark:text-gray-400"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
           </div>
         )}
 
@@ -241,31 +286,51 @@ export default function ChatContainer() {
 
         {/* Mobile Bottom Navigation */}
         {isMobile && (
-          <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-around py-2">
+          <div className="glass-effect border-t border-gray-200/20 dark:border-gray-700/20 pb-safe">
+            <div className="relative flex items-center justify-around py-2">
+              {/* Tab Indicator */}
+              <div 
+                className={`absolute top-0 left-0 h-1 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full tab-indicator ${
+                  activeTab === 'chat' ? 'w-1/2 translate-x-0' : 'w-1/2 translate-x-full'
+                }`}
+              />
+              
               <Button
                 variant="ghost"
-                className={`flex-1 flex flex-col items-center py-3 space-y-1 ${
+                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-2 transition-all duration-300 ${
                   activeTab === 'chat' 
-                    ? 'text-yellow-600 dark:text-yellow-400' 
-                    : 'text-gray-600 dark:text-gray-400'
+                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
                 }`}
                 onClick={() => setActiveTab('chat')}
               >
-                <MessageCircle className="h-5 w-5" />
-                <span className="text-xs font-medium">Chat</span>
+                <div className={`transition-transform duration-200 ${activeTab === 'chat' ? 'scale-110' : ''}`}>
+                  <MessageCircle className="h-5 w-5" />
+                </div>
+                <span className={`text-xs font-medium transition-all duration-200 ${
+                  activeTab === 'chat' ? 'font-semibold' : ''
+                }`}>
+                  Studio
+                </span>
               </Button>
+              
               <Button
                 variant="ghost"
-                className={`flex-1 flex flex-col items-center py-3 space-y-1 ${
+                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-2 transition-all duration-300 ${
                   activeTab === 'profile' 
-                    ? 'text-yellow-600 dark:text-yellow-400' 
-                    : 'text-gray-600 dark:text-gray-400'
+                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
                 }`}
                 onClick={() => setActiveTab('profile')}
               >
-                <User className="h-5 w-5" />
-                <span className="text-xs font-medium">Profile</span>
+                <div className={`transition-transform duration-200 ${activeTab === 'profile' ? 'scale-110' : ''}`}>
+                  <User className="h-5 w-5" />
+                </div>
+                <span className={`text-xs font-medium transition-all duration-200 ${
+                  activeTab === 'profile' ? 'font-semibold' : ''
+                }`}>
+                  Profile
+                </span>
               </Button>
             </div>
           </div>

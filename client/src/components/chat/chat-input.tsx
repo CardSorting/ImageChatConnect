@@ -193,41 +193,61 @@ export default function ChatInput({ sessionId, onMessageSent }: ChatInputProps) 
 
       {/* File Preview */}
       {selectedFile && filePreview && (
-        <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700">
-          <div className="flex items-center space-x-3">
-            <img src={filePreview} alt="Preview" className="w-12 h-12 object-cover rounded-lg" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{selectedFile.name}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={removeFile}
-              disabled={isLoading}
-              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-          
-          {uploadProgress > 0 && uploadProgress < 100 && (
-            <div className="mt-3">
-              <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400 mb-2">
-                <span>Preparing upload...</span>
-                <span>{Math.round(uploadProgress)}%</span>
+        <div className="mb-6 slide-up">
+          <div className="glass-effect rounded-3xl p-4 border border-yellow-200/50 dark:border-yellow-700/50 shadow-lg">
+            <div className="flex items-center space-x-4">
+              <div className="relative group">
+                <img 
+                  src={filePreview} 
+                  alt="Preview" 
+                  className="w-16 h-16 object-cover rounded-2xl shadow-lg ring-2 ring-yellow-400/30" 
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
               </div>
-              <Progress value={uploadProgress} className="h-1" />
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{selectedFile.name}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  {(selectedFile.size / 1024 / 1024).toFixed(2)} MB • Ready for transformation
+                </p>
+                <div className="flex items-center space-x-2 mt-2">
+                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                  <span className="text-xs text-green-600 dark:text-green-400 font-medium">
+                    Image loaded successfully
+                  </span>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={removeFile}
+                disabled={isLoading}
+                className="haptic-feedback text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl"
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
-          )}
+            
+            {uploadProgress > 0 && uploadProgress < 100 && (
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
+                  <span className="font-medium">Preparing your masterpiece...</span>
+                  <span className="font-semibold">{Math.round(uploadProgress)}%</span>
+                </div>
+                <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full transition-all duration-300 ease-out"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       {/* Input Container */}
-      <div className="relative">
-        <div className="relative bg-gray-50 dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 focus-within:border-gray-300 dark:focus-within:border-gray-600">
+      <div className="relative group">
+        <div className="relative glass-effect rounded-3xl border-2 border-gray-200 dark:border-gray-700 focus-within:border-yellow-400 dark:focus-within:border-yellow-400 focus-within:ring-4 focus-within:ring-yellow-400/20 transition-all duration-300 shadow-lg focus-within:shadow-xl">
           <Textarea
             ref={textareaRef}
             value={message}
@@ -235,10 +255,10 @@ export default function ChatInput({ sessionId, onMessageSent }: ChatInputProps) 
             onKeyDown={handleKeyDown}
             placeholder={
               selectedFile
-                ? "Describe your artistic vision - what magic should I add to your image?"
-                : "Message DreamBeesArt..."
+                ? "Describe your creative vision..."
+                : "Upload an image to begin your artistic journey..."
             }
-            className="resize-none border-0 bg-transparent py-4 pl-4 pr-16 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:ring-0 focus:outline-none min-h-[52px] max-h-[200px]"
+            className="resize-none border-0 bg-transparent py-5 pl-6 pr-20 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:ring-0 focus:outline-none min-h-[56px] max-h-[200px] font-medium"
             rows={1}
             disabled={isLoading}
           />
@@ -260,17 +280,25 @@ export default function ChatInput({ sessionId, onMessageSent }: ChatInputProps) 
               size="sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={isLoading}
-              className="h-8 w-8 p-0 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              className="haptic-feedback h-10 w-10 p-0 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-all duration-200"
             >
-              <Image className="h-4 w-4" />
+              <Image className="h-5 w-5" />
             </Button>
             <Button
               onClick={handleSend}
               disabled={!message.trim() || !sessionId || isLoading}
-              className="h-8 w-8 p-0 bg-gray-800 hover:bg-gray-700 dark:bg-gray-200 dark:hover:bg-gray-100 text-white dark:text-gray-800"
+              className={`haptic-feedback h-10 w-10 p-0 rounded-xl transition-all duration-300 ${
+                message.trim() && sessionId && !isLoading
+                  ? 'floating-action flux-gradient text-white shadow-lg hover:shadow-xl scale-100'
+                  : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 scale-95'
+              }`}
               size="sm"
             >
-              <Send className="h-4 w-4" />
+              {isLoading ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              ) : (
+                <Send className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              )}
             </Button>
           </div>
         </div>
