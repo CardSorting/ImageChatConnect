@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import multer from "multer";
 import { fal } from "@fal-ai/client";
 import { insertMessageSchema, insertImageSchema } from "@shared/schema";
+import "./types";
 
 // Configure FAL AI client
 fal.config({
@@ -26,16 +27,28 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Get or create default chat session
+  // Get or create session based on browser session
   app.get("/api/chat/session", async (req, res) => {
     try {
-      const sessions = await storage.getChatSessionsByUser(1); // Default user ID
+      let userId = req.session.userId;
+      
+      // Create new user session if doesn't exist
+      if (!userId) {
+        const newUser = await storage.createUser({
+          username: `user_${Date.now()}`,
+          password: "session_based"
+        });
+        userId = newUser.id;
+        req.session.userId = userId;
+      }
+      
+      const sessions = await storage.getChatSessionsByUser(userId);
       let session;
       
       if (sessions.length === 0) {
-        // Create default session
+        // Create default session for this user
         session = await storage.createChatSession({
-          userId: 1,
+          userId: userId,
           title: "DreamBeesArt Studio"
         });
       } else {
@@ -143,11 +156,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/chat/session/:sessionId", async (req, res) => {
     try {
       const sessionId = parseInt(req.params.sessionId);
+      const userId = req.session.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "No session found" });
+      }
+      
       await storage.deleteChatSession(sessionId);
       
-      // Create new session
+      // Create new session for this user
       const newSession = await storage.createChatSession({
-        userId: 1,
+        userId: userId,
         title: "DreamBeesArt Studio"
       });
       

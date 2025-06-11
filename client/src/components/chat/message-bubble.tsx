@@ -149,8 +149,8 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
       </div>
       
       {isUser && (
-        <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
-          <User className="h-4 w-4 text-gray-600" />
+        <div className="w-8 h-8 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center flex-shrink-0">
+          <User className="h-4 w-4 text-white" />
         </div>
       )}
     </div>
