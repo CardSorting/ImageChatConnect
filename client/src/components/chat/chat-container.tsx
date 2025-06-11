@@ -90,6 +90,8 @@ export default function ChatContainer() {
 
   // Poll for message updates every 2 seconds when there are processing messages
   useEffect(() => {
+    if (!Array.isArray(messages) || messages.length === 0) return;
+    
     const hasProcessingMessages = messages.some(
       (msg) => msg.type === "processing" || msg.image?.status === "processing"
     );
@@ -129,7 +131,7 @@ export default function ChatContainer() {
     createdAt: new Date().toISOString(),
   };
 
-  const allMessages = [welcomeMessage, ...messages];
+  const allMessages = [welcomeMessage, ...(Array.isArray(messages) ? messages : [])];
 
   const renderMobileProfile = () => (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-8 fade-in">
@@ -152,7 +154,7 @@ export default function ChatContainer() {
       {/* Stats Cards */}
       <div className="grid grid-cols-2 gap-4">
         <div className="glass-effect rounded-2xl p-4 text-center border border-gray-200/30 dark:border-gray-700/30">
-          <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{messages.length}</div>
+          <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{Array.isArray(messages) ? messages.length : 0}</div>
           <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">Creations</div>
         </div>
         <div className="glass-effect rounded-2xl p-4 text-center border border-gray-200/30 dark:border-gray-700/30">
