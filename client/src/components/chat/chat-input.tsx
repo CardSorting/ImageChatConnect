@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,37 @@ export default function ChatInput({ sessionId, onMessageSent }: ChatInputProps) 
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-resize textarea
+  const adjustTextareaHeight = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = 'auto';
+      const scrollHeight = textarea.scrollHeight;
+      const maxHeight = 120; // Max 5 lines approximately
+      textarea.style.height = `${Math.min(scrollHeight, maxHeight)}px`;
+    }
+  }, []);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setMessage(e.target.value);
+    adjustTextareaHeight();
+  };
+
+  // Adjust height on mount and when message is cleared
+  useEffect(() => {
+    adjustTextareaHeight();
+  }, [adjustTextareaHeight]);
+
+  // Reset height when message is cleared after sending
+  useEffect(() => {
+    if (message === '') {
+      const textarea = textareaRef.current;
+      if (textarea) {
+        textarea.style.height = '56px';
+      }
+    }
+  }, [message]);
   const { toast } = useToast();
 
   // Send text message mutation
@@ -248,18 +279,18 @@ export default function ChatInput({ sessionId, onMessageSent }: ChatInputProps) 
       {/* Input Container */}
       <div className="relative group">
         <div className="relative glass-effect rounded-3xl border-2 border-gray-200 dark:border-gray-700 focus-within:border-yellow-400 dark:focus-within:border-yellow-400 focus-within:ring-4 focus-within:ring-yellow-400/20 transition-all duration-300 shadow-lg focus-within:shadow-xl">
-          <Textarea
+          <textarea
             ref={textareaRef}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder={
               selectedFile
                 ? "Describe your creative vision..."
                 : "Upload an image to begin your artistic journey..."
             }
-            className="resize-none border-0 bg-transparent py-5 pl-6 pr-20 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:ring-0 focus:outline-none min-h-[56px] max-h-[200px] font-medium"
-            rows={1}
+            className="w-full resize-none border-0 bg-transparent py-5 pl-6 pr-20 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:ring-0 focus:outline-none font-medium overflow-hidden"
+            style={{ height: '56px', minHeight: '56px' }}
             disabled={isLoading}
           />
           
