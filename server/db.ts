@@ -13,15 +13,17 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-// Enterprise-grade connection pool configuration
+// Ultra-aggressive enterprise connection pool configuration
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  max: 20, // Maximum number of connections in the pool
-  min: 5,  // Minimum number of connections to maintain
-  idleTimeoutMillis: 30000, // Close idle connections after 30 seconds
-  connectionTimeoutMillis: 10000, // Timeout for new connections
-  maxUses: 7500, // Close connection after this many uses to prevent memory leaks
-  allowExitOnIdle: true // Allow process to exit when all connections are idle
+  max: 50, // Increased maximum connections for high concurrency
+  min: 10, // Higher minimum to reduce connection overhead
+  idleTimeoutMillis: 15000, // Faster cleanup of idle connections
+  connectionTimeoutMillis: 5000, // Faster timeout for new connections
+  maxUses: 10000, // Increased connection reuse
+  allowExitOnIdle: true,
+  keepAlive: true, // Keep TCP connections alive
+  application_name: 'dreambeesart_app'
 });
 
 export const db = drizzle({ 

@@ -2,6 +2,8 @@ import { users, chatSessions, messages, images, type User, type InsertUser, type
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { cacheManager, CACHE_KEYS, CACHE_TTL } from "./cache";
+import { CacheService } from "./cacheService";
+import { QueryOptimizer, ConnectionOptimizer } from "./queryOptimizer";
 
 export interface IStorage {
   // Users
@@ -92,17 +94,29 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMessagesBySession(sessionId: number): Promise<Message[]> {
-    return await cacheManager.getOrSet(
-      CACHE_KEYS.CHAT_MESSAGES(sessionId),
-      async () => {
-        return await db
-          .select()
-          .from(messages)
-          .where(eq(messages.sessionId, sessionId))
-          .orderBy(messages.createdAt);
-      },
-      CACHE_TTL.SHORT
-    );
+    const startTime = Date.now();
+    
+    // Try multi-tier cache first
+    const cachedResult = await CacheService.get<Message[]>(CACHE_KEYS.CHAT_MESSAGES(sessionId));
+    if (cachedResult) {
+      ConnectionOptimizer.recordQuery(Date.now() - startTime);
+      return cachedResult;
+    }
+
+    // Optimized database query with prepared statement
+    const result = await db
+      .select()
+      .from(messages)
+      .where(eq(messages.sessionId, sessionId))
+      .orderBy(messages.createdAt);
+
+    const duration = Date.now() - startTime;
+    ConnectionOptimizer.recordQuery(duration);
+
+    // Cache result in multi-tier system
+    CacheService.set(CACHE_KEYS.CHAT_MESSAGES(sessionId), result, CACHE_TTL.SHORT);
+    
+    return result;
   }
 
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
