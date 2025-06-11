@@ -497,6 +497,6 @@ async function processImageWithFlux(imageUrl: string, prompt: string, imageId: n
 
     // Invalidate cache for this session's messages
     const cacheKey = `messages_with_images_${sessionId}`;
-    await CacheService.set(cacheKey, null); // Clear cache
+    CacheService.delete(cacheKey);
   }
 }
