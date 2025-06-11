@@ -7,7 +7,7 @@ export default function Chat() {
   }, []);
 
   return (
-    <div className="h-screen max-h-screen overflow-hidden bg-gray-50">
+    <div className="h-screen max-h-screen overflow-hidden bg-white dark:bg-gray-800">
       <ChatContainer />
     </div>
   );

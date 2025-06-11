@@ -121,7 +121,7 @@ export default function ChatContainer() {
   const allMessages = [welcomeMessage, ...messages];
 
   return (
-    <div className="flex h-screen max-h-screen overflow-hidden">
+    <div className="flex h-screen max-h-screen overflow-hidden bg-white dark:bg-gray-800">
       {/* Sidebar */}
       <Sidebar 
         session={session} 
@@ -130,66 +130,51 @@ export default function ChatContainer() {
       />
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col bg-white">
-        {/* Chat Header */}
-        <div className="p-4 border-b border-gray-200 bg-white">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="lg:hidden"
-                onClick={() => setSidebarOpen(true)}
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-              <div>
-                <h2 className="font-semibold text-gray-900">DreamBeesArt</h2>
-                <p className="text-sm text-gray-500">Transform your images with AI magic</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleClearChat}
-                disabled={clearChatMutation.isPending}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="sm">
-                <Settings className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+      <div className="flex-1 flex flex-col relative">
+        {/* Mobile menu button */}
+        <div className="lg:hidden absolute top-4 left-4 z-10">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setSidebarOpen(true)}
+            className="bg-white dark:bg-gray-800 shadow-md"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
         </div>
 
         {/* Messages Container */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {messagesLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center">
-                <div className="flux-gradient w-6 h-6 rounded-full mx-auto mb-2 animate-pulse"></div>
-                <p className="text-sm text-muted-foreground">Loading messages...</p>
+        <div className="flex-1 overflow-y-auto">
+          <div className="max-w-3xl mx-auto px-4 py-8">
+            {messagesLoading ? (
+              <div className="flex items-center justify-center h-96">
+                <div className="text-center">
+                  <div className="flux-gradient w-6 h-6 rounded-full mx-auto mb-2 animate-pulse"></div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Loading messages...</p>
+                </div>
               </div>
-            </div>
-          ) : (
-            <>
-              {allMessages.map((message) => (
-                <MessageBubble key={message.id} message={message} />
-              ))}
-              <div ref={messagesEndRef} />
-            </>
-          )}
+            ) : (
+              <div className="space-y-6">
+                {allMessages.map((message) => (
+                  <MessageBubble key={message.id} message={message} />
+                ))}
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Chat Input */}
-        <ChatInput 
-          sessionId={session?.id} 
-          onMessageSent={() => {
-            queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
-          }} 
-        />
+        <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+          <div className="max-w-3xl mx-auto">
+            <ChatInput 
+              sessionId={session?.id} 
+              onMessageSent={() => {
+                queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+              }} 
+            />
+          </div>
+        </div>
       </div>
     </div>
   );
