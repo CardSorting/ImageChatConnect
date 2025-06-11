@@ -93,6 +93,7 @@ export default function ChatContainer() {
         variant: "destructive",
       });
     },
+    retry: false, // Prevent automatic retries that could cause duplicates
   });
 
   // Delete session mutation
@@ -157,7 +158,9 @@ export default function ChatContainer() {
   };
 
   const handleNewChat = () => {
-    createSessionMutation.mutate();
+    if (!createSessionMutation.isPending) {
+      createSessionMutation.mutate();
+    }
   };
 
   const handleSelectSession = (sessionId: number) => {
@@ -202,7 +205,7 @@ export default function ChatContainer() {
 
       {/* New Chat Button */}
       <Button
-        className="w-full haptic-feedback p-4 h-auto rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white shadow-lg"
+        className="w-full haptic-feedback p-4 h-auto rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={handleNewChat}
         disabled={createSessionMutation.isPending}
       >
