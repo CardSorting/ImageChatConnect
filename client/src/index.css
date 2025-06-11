@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(20, 14.3%, 4.1%);
+  --muted: hsl(60, 4.8%, 95.9%);
+  --muted-foreground: hsl(25, 5.3%, 44.7%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(20, 14.3%, 4.1%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(20, 14.3%, 4.1%);
+  --border: hsl(20, 5.9%, 90%);
+  --input: hsl(20, 5.9%, 90%);
+  --primary: hsl(263, 85%, 64%);
+  --primary-foreground: hsl(211, 100%, 99%);
+  --secondary: hsl(60, 4.8%, 95.9%);
+  --secondary-foreground: hsl(24, 9.8%, 10%);
+  --accent: hsl(60, 4.8%, 95.9%);
+  --accent-foreground: hsl(24, 9.8%, 10%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --ring: hsl(20, 14.3%, 4.1%);
+  --radius: 0.5rem;
+  
+  /* Custom colors for FluxChat */
+  --flux-primary: hsl(263, 85%, 64%);
+  --flux-secondary: hsl(243, 75%, 59%);
+  --flux-accent: hsl(277, 85%, 72%);
+  --flux-processing: hsl(263, 70%, 96%);
+  --flux-processing-border: hsl(263, 85%, 84%);
+  --flux-processing-text: hsl(263, 85%, 44%);
+}
+
+.dark {
+  --background: hsl(240, 10%, 3.9%);
+  --foreground: hsl(0, 0%, 98%);
+  --muted: hsl(240, 3.7%, 15.9%);
+  --muted-foreground: hsl(240, 5%, 64.9%);
+  --popover: hsl(240, 10%, 3.9%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --card: hsl(240, 10%, 3.9%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --border: hsl(240, 3.7%, 15.9%);
+  --input: hsl(240, 3.7%, 15.9%);
+  --primary: hsl(263, 85%, 64%);
+  --primary-foreground: hsl(211, 100%, 99%);
+  --secondary: hsl(240, 3.7%, 15.9%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --accent: hsl(240, 3.7%, 15.9%);
+  --accent-foreground: hsl(0, 0%, 98%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(240, 4.9%, 83.9%);
+  --radius: 0.5rem;
+  
+  /* Dark mode custom colors */
+  --flux-primary: hsl(263, 85%, 64%);
+  --flux-secondary: hsl(243, 75%, 59%);
+  --flux-accent: hsl(277, 85%, 72%);
+  --flux-processing: hsl(263, 20%, 15%);
+  --flux-processing-border: hsl(263, 40%, 25%);
+  --flux-processing-text: hsl(263, 70%, 70%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: 'Inter', ui-sans-serif, system-ui;
+  }
+}
+
+@layer components {
+  .flux-gradient {
+    background: linear-gradient(135deg, var(--flux-primary), var(--flux-secondary));
+  }
+  
+  .flux-processing {
+    background-color: var(--flux-processing);
+    border-color: var(--flux-processing-border);
+    color: var(--flux-processing-text);
+  }
+  
+  .message-bubble-user {
+    background: linear-gradient(135deg, var(--flux-primary), var(--flux-secondary));
+  }
+  
+  .message-bubble-ai {
+    @apply bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200;
+  }
+  
+  .animate-bounce-delayed-1 {
+    animation: bounce 1s infinite;
+    animation-delay: 0.1s;
+  }
+  
+  .animate-bounce-delayed-2 {
+    animation: bounce 1s infinite;
+    animation-delay: 0.2s;
+  }
+}
