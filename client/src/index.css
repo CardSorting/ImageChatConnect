@@ -24,13 +24,13 @@
   --ring: hsl(20, 14.3%, 4.1%);
   --radius: 0.5rem;
   
-  /* Custom colors for FluxChat */
-  --flux-primary: hsl(263, 85%, 64%);
-  --flux-secondary: hsl(243, 75%, 59%);
-  --flux-accent: hsl(277, 85%, 72%);
-  --flux-processing: hsl(263, 70%, 96%);
-  --flux-processing-border: hsl(263, 85%, 84%);
-  --flux-processing-text: hsl(263, 85%, 44%);
+  /* Custom colors for DreamBeesArt */
+  --flux-primary: hsl(45, 95%, 60%);
+  --flux-secondary: hsl(35, 90%, 55%);
+  --flux-accent: hsl(55, 98%, 65%);
+  --flux-processing: hsl(45, 85%, 96%);
+  --flux-processing-border: hsl(45, 90%, 84%);
+  --flux-processing-text: hsl(45, 80%, 35%);
 }
 
 .dark {
@@ -56,12 +56,12 @@
   --radius: 0.5rem;
   
   /* Dark mode custom colors */
-  --flux-primary: hsl(263, 85%, 64%);
-  --flux-secondary: hsl(243, 75%, 59%);
-  --flux-accent: hsl(277, 85%, 72%);
-  --flux-processing: hsl(263, 20%, 15%);
-  --flux-processing-border: hsl(263, 40%, 25%);
-  --flux-processing-text: hsl(263, 70%, 70%);
+  --flux-primary: hsl(45, 95%, 60%);
+  --flux-secondary: hsl(35, 90%, 55%);
+  --flux-accent: hsl(55, 98%, 65%);
+  --flux-processing: hsl(45, 25%, 15%);
+  --flux-processing-border: hsl(45, 40%, 25%);
+  --flux-processing-text: hsl(45, 70%, 70%);
 }
 
 @layer base {

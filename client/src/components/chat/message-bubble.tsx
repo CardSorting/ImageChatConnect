@@ -43,7 +43,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'FluxChat Edited Image',
+          title: 'DreamBeesArt Creation',
           url: url,
         });
       } catch (err) {
@@ -119,7 +119,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
                         variant="ghost"
                         size="sm"
                         className="h-auto p-1 text-xs hover:text-indigo-600"
-                        onClick={() => handleDownload(message.image!.editedUrl!, 'flux-edited-image.jpg')}
+                        onClick={() => handleDownload(message.image!.editedUrl!, 'dreambeesart-creation.jpg')}
                       >
                         <Download className="h-3 w-3 mr-1" />
                         Download

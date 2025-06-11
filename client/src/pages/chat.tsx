@@ -3,7 +3,7 @@ import ChatContainer from "@/components/chat/chat-container";
 
 export default function Chat() {
   useEffect(() => {
-    document.title = "FluxChat - AI Image Editor";
+    document.title = "DreamBeesArt - AI Image Editor";
   }, []);
 
   return (

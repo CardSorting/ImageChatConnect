@@ -25,8 +25,8 @@ export default function Sidebar({ session, isOpen, onClose }: SidebarProps) {
             <Sparkles className="h-4 w-4 text-white" />
           </div>
           <div>
-            <h1 className="font-semibold text-gray-900">FluxChat</h1>
-            <p className="text-xs text-gray-500">AI Image Editor</p>
+            <h1 className="font-semibold text-gray-900">DreamBeesArt</h1>
+            <p className="text-xs text-gray-500">AI Image Magic</p>
           </div>
         </div>
       </div>

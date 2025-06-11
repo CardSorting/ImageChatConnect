@@ -36,7 +36,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Create default session
         session = await storage.createChatSession({
           userId: 1,
-          title: "FLUX Image Editor Chat"
+          title: "DreamBeesArt Studio"
         });
       } else {
         session = sessions[0];
@@ -148,7 +148,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create new session
       const newSession = await storage.createChatSession({
         userId: 1,
-        title: "FLUX Image Editor Chat"
+        title: "DreamBeesArt Studio"
       });
       
       res.json(newSession);

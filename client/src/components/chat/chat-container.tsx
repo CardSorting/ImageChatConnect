@@ -113,7 +113,7 @@ export default function ChatContainer() {
     id: 0,
     sessionId: session?.id || 0,
     type: "text",
-    content: "Welcome to FluxChat! Upload an image and tell me how you'd like to edit it. I can add objects, change colors, modify scenes, and much more!",
+    content: "Welcome to DreamBeesArt! 🎨 Upload any image and describe your creative vision. I can add magical elements, transform scenes, change colors, or bring your wildest artistic dreams to life!",
     sender: "ai",
     createdAt: new Date().toISOString(),
   };
@@ -144,8 +144,8 @@ export default function ChatContainer() {
                 <Menu className="h-5 w-5" />
               </Button>
               <div>
-                <h2 className="font-semibold text-gray-900">FLUX Image Editor Chat</h2>
-                <p className="text-sm text-gray-500">Edit images with natural language commands</p>
+                <h2 className="font-semibold text-gray-900">DreamBeesArt</h2>
+                <p className="text-sm text-gray-500">Transform your images with AI magic</p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
