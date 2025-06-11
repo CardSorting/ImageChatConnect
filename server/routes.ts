@@ -92,15 +92,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       let userId = req.session.userId;
       
-      // Try cache first for existing user sessions
-      if (userId) {
-        const cachedSession = await CacheService.get(`user_session_${userId}`);
-        if (cachedSession) {
-          ConnectionOptimizer.recordQuery(Date.now() - startTime);
-          return res.json(cachedSession);
-        }
-      }
-      
       // Create new user session if doesn't exist
       if (!userId) {
         const newUser = await storage.createUser({
@@ -122,14 +113,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: "DreamBeesArt Studio"
         });
       } else {
+        // Return the most recent session
         session = sessions[0];
       }
       
-      // Cache the session for future requests
-      CacheService.set(`user_session_${userId}`, session, 600); // 10 minutes
-      
       const duration = Date.now() - startTime;
       ConnectionOptimizer.recordQuery(duration);
+      
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get chat session" });
+    }
+  });
+
+  // Get all sessions for current user
+  app.get("/api/chat/sessions", async (req, res) => {
+    try {
+      const userId = req.session.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "No user session found" });
+      }
+      
+      const sessions = await storage.getChatSessionsByUser(userId);
+      res.json(sessions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get chat sessions" });
+    }
+  });
+
+  // Create new chat session
+  app.post("/api/chat/session", async (req, res) => {
+    try {
+      const userId = req.session.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "No user session found" });
+      }
+      
+      const newSession = await storage.createChatSession({
+        userId: userId,
+        title: `Chat ${Date.now()}`
+      });
+      
+      res.json(newSession);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create chat session" });
+    }
+  });
+
+  // Get specific session
+  app.get("/api/chat/session/:sessionId", async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.sessionId);
+      const userId = req.session.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "No user session found" });
+      }
+      
+      const session = await storage.getChatSession(sessionId);
+      
+      if (!session || session.userId !== userId) {
+        return res.status(404).json({ error: "Session not found" });
+      }
       
       res.json(session);
     } catch (error) {
@@ -303,7 +350,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Clear chat session
+  // Delete chat session
   app.delete("/api/chat/session/:sessionId", async (req, res) => {
     try {
       const sessionId = parseInt(req.params.sessionId);
@@ -313,17 +360,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "No session found" });
       }
       
+      // Verify session belongs to user
+      const session = await storage.getChatSession(sessionId);
+      if (!session || session.userId !== userId) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      
       await storage.deleteChatSession(sessionId);
       
-      // Create new session for this user
-      const newSession = await storage.createChatSession({
-        userId: userId,
-        title: "DreamBeesArt Studio"
-      });
-      
-      res.json(newSession);
+      res.json({ success: true });
     } catch (error) {
-      res.status(500).json({ error: "Failed to clear chat" });
+      res.status(500).json({ error: "Failed to delete chat session" });
     }
   });
 

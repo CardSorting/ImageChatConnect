@@ -36,48 +36,90 @@ interface Message {
 export default function ChatContainer() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'chat' | 'profile'>('chat');
+  const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const isMobile = useIsMobile();
 
-  // Get chat session
+  // Get all sessions
+  const { data: sessions = [], isLoading: sessionsLoading } = useQuery<ChatSession[]>({
+    queryKey: ["/api/chat/sessions"],
+  });
+
+  // Get current session (either selected or most recent)
   const { data: session, isLoading: sessionLoading } = useQuery<ChatSession>({
     queryKey: ["/api/chat/session"],
+    enabled: !currentSessionId && sessions.length === 0,
   });
+
+  // Use current session ID or fallback to session from default endpoint
+  const activeSessionId = currentSessionId || session?.id;
 
   // Get messages with session ID
   const { data: messages = [], isLoading: messagesLoading, refetch: refetchMessages } = useQuery<Message[]>({
-    queryKey: ["/api/chat/messages", session?.id],
+    queryKey: ["/api/chat/messages", activeSessionId],
     queryFn: async () => {
-      if (!session?.id) return [];
-      const response = await apiRequest("GET", `/api/chat/messages/${session.id}`);
+      if (!activeSessionId) return [];
+      const response = await apiRequest("GET", `/api/chat/messages/${activeSessionId}`);
       return await response.json();
     },
-    enabled: !!session?.id,
+    enabled: !!activeSessionId,
     staleTime: 1000 * 5, // 5 seconds cache for messages
     refetchInterval: false,
     refetchOnWindowFocus: false,
   });
 
-  // Clear chat mutation
-  const clearChatMutation = useMutation({
+  // Create new session mutation
+  const createSessionMutation = useMutation({
     mutationFn: async () => {
-      if (!session) throw new Error("No session");
-      return apiRequest("DELETE", `/api/chat/session/${session.id}`);
+      return apiRequest("POST", "/api/chat/session");
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/session"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+    onSuccess: async (response) => {
+      const newSession = await response.json();
+      setCurrentSessionId(newSession.id);
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
       toast({
-        title: "Chat cleared",
-        description: "Your chat history has been cleared.",
+        title: "New chat created",
+        description: "Started a fresh conversation.",
       });
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to clear chat.",
+        description: "Failed to create new chat session.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete session mutation
+  const deleteSessionMutation = useMutation({
+    mutationFn: async (sessionId: number) => {
+      return apiRequest("DELETE", `/api/chat/session/${sessionId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+      
+      // Switch to another session or create new one if no sessions left
+      const remainingSessions = sessions.filter(s => s.id !== activeSessionId);
+      if (remainingSessions.length > 0) {
+        setCurrentSessionId(remainingSessions[0].id);
+      } else {
+        setCurrentSessionId(null);
+        createSessionMutation.mutate();
+      }
+      
+      toast({
+        title: "Chat deleted",
+        description: "The chat session has been deleted.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete chat session.",
         variant: "destructive",
       });
     },
@@ -105,10 +147,20 @@ export default function ChatContainer() {
     }
   }, [messages, refetchMessages]);
 
-  const handleClearChat = () => {
-    if (window.confirm("Are you sure you want to clear the chat?")) {
-      clearChatMutation.mutate();
+  const handleDeleteSession = () => {
+    if (!activeSessionId) return;
+    if (window.confirm("Are you sure you want to delete this chat session?")) {
+      deleteSessionMutation.mutate(activeSessionId);
     }
+  };
+
+  const handleNewChat = () => {
+    createSessionMutation.mutate();
+  };
+
+  const handleSelectSession = (sessionId: number) => {
+    setCurrentSessionId(sessionId);
+    setSidebarOpen(false);
   };
 
   if (sessionLoading) {
@@ -182,8 +234,8 @@ export default function ChatContainer() {
         <Button
           variant="outline"
           className="w-full justify-start haptic-feedback p-4 h-auto rounded-2xl border-2 hover:border-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-950/30 transition-all duration-300"
-          onClick={handleClearChat}
-          disabled={clearChatMutation.isPending}
+          onClick={handleDeleteSession}
+          disabled={deleteSessionMutation.isPending}
         >
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center">
@@ -244,8 +296,8 @@ export default function ChatContainer() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={handleClearChat}
-                  disabled={clearChatMutation.isPending}
+                  onClick={handleDeleteSession}
+                  disabled={deleteSessionMutation.isPending}
                   className="haptic-feedback text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl"
                 >
                   <Trash2 className="h-4 w-4" />
