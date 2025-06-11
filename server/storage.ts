@@ -1,6 +1,7 @@
 import { users, chatSessions, messages, images, type User, type InsertUser, type ChatSession, type InsertChatSession, type Message, type InsertMessage, type Image, type InsertImage } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
+import { cacheManager, CACHE_KEYS, CACHE_TTL } from "./cache";
 
 export interface IStorage {
   // Users
@@ -29,8 +30,14 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user || undefined;
+    return await cacheManager.getOrSet(
+      CACHE_KEYS.USER_PROFILE(id),
+      async () => {
+        const [user] = await db.select().from(users).where(eq(users.id, id));
+        return user || undefined;
+      },
+      CACHE_TTL.LONG
+    );
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
@@ -85,7 +92,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMessagesBySession(sessionId: number): Promise<Message[]> {
-    return await db.select().from(messages).where(eq(messages.sessionId, sessionId));
+    return await cacheManager.getOrSet(
+      CACHE_KEYS.CHAT_MESSAGES(sessionId),
+      async () => {
+        return await db
+          .select()
+          .from(messages)
+          .where(eq(messages.sessionId, sessionId))
+          .orderBy(desc(messages.createdAt));
+      },
+      CACHE_TTL.SHORT
+    );
   }
 
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
@@ -93,6 +110,12 @@ export class DatabaseStorage implements IStorage {
       .insert(messages)
       .values(insertMessage)
       .returning();
+    
+    // Invalidate cache for this session
+    if (insertMessage.sessionId) {
+      cacheManager.invalidateSessionCache(insertMessage.sessionId);
+    }
+    
     return message;
   }
 
@@ -102,6 +125,12 @@ export class DatabaseStorage implements IStorage {
       .set(updates)
       .where(eq(messages.id, id))
       .returning();
+    
+    // Invalidate cache for this session
+    if (message?.sessionId) {
+      cacheManager.invalidateSessionCache(message.sessionId);
+    }
+    
     return message || undefined;
   }
 
