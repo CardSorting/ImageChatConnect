@@ -46,11 +46,16 @@ export default function ChatContainer() {
     queryKey: ["/api/chat/session"],
   });
 
-  // Get messages with query parameter
+  // Get messages with session ID
   const { data: messages = [], isLoading: messagesLoading, refetch: refetchMessages } = useQuery<Message[]>({
-    queryKey: ["/api/chat/messages", { sessionId: session?.id }],
+    queryKey: ["/api/chat/messages", session?.id],
+    queryFn: async () => {
+      if (!session?.id) return [];
+      const response = await apiRequest("GET", `/api/chat/messages/${session.id}`);
+      return await response.json();
+    },
     enabled: !!session?.id,
-    staleTime: 1000 * 30, // 30 seconds cache for messages
+    staleTime: 1000 * 5, // 5 seconds cache for messages
     refetchInterval: false,
     refetchOnWindowFocus: false,
   });
@@ -292,7 +297,7 @@ export default function ChatContainer() {
               <ChatInput 
                 sessionId={session?.id} 
                 onMessageSent={() => {
-                  queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/chat/messages", session?.id] });
                 }} 
               />
             </div>
