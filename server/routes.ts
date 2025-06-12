@@ -414,6 +414,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Product and Category API routes
+  
+  // Get all categories
+  app.get("/api/categories", async (req, res) => {
+    try {
+      const categories = await storage.getAllCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch categories" });
+    }
+  });
+
+  // Get category by slug
+  app.get("/api/categories/:slug", async (req, res) => {
+    try {
+      const category = await storage.getCategoryBySlug(req.params.slug);
+      if (!category) {
+        return res.status(404).json({ error: "Category not found" });
+      }
+      res.json(category);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch category" });
+    }
+  });
+
+  // Get subcategories by parent ID
+  app.get("/api/categories/:parentId/subcategories", async (req, res) => {
+    try {
+      const parentId = parseInt(req.params.parentId);
+      const subcategories = await storage.getCategoriesByParent(parentId);
+      res.json(subcategories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch subcategories" });
+    }
+  });
+
+  // Get all products
+  app.get("/api/products", async (req, res) => {
+    try {
+      const products = await storage.getAllProducts();
+      res.json(products);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch products" });
+    }
+  });
+
+  // Get product by slug
+  app.get("/api/products/:slug", async (req, res) => {
+    try {
+      const product = await storage.getProductBySlug(req.params.slug);
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      res.json(product);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch product" });
+    }
+  });
+
+  // Get products by category
+  app.get("/api/categories/:categoryId/products", async (req, res) => {
+    try {
+      const categoryId = parseInt(req.params.categoryId);
+      const products = await storage.getProductsByCategory(categoryId);
+      res.json(products);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch products for category" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
