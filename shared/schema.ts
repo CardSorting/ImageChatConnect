@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb, index, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, index, uniqueIndex, decimal } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -7,6 +7,34 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
 });
+
+export const categories = pgTable("categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  parentId: integer("parent_id"),
+  path: text("path").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  slugIdx: index("categories_slug_idx").on(table.slug),
+  parentIdIdx: index("categories_parent_id_idx").on(table.parentId),
+  pathIdx: index("categories_path_idx").on(table.path),
+}));
+
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  categoryId: integer("category_id").notNull().references(() => categories.id),
+  image: text("image").notNull(),
+  price: decimal("price", { precision: 10, scale: 2 }),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  slugIdx: index("products_slug_idx").on(table.slug),
+  categoryIdIdx: index("products_category_id_idx").on(table.categoryId),
+  nameIdx: index("products_name_idx").on(table.name),
+}));
 
 export const chatSessions = pgTable("chat_sessions", {
   id: serial("id").primaryKey(),
@@ -77,6 +105,22 @@ export const insertImageSchema = createInsertSchema(images).pick({
   status: true,
 });
 
+export const insertCategorySchema = createInsertSchema(categories).pick({
+  name: true,
+  slug: true,
+  parentId: true,
+  path: true,
+});
+
+export const insertProductSchema = createInsertSchema(products).pick({
+  name: true,
+  slug: true,
+  categoryId: true,
+  image: true,
+  price: true,
+  description: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -88,3 +132,9 @@ export type Message = typeof messages.$inferSelect;
 
 export type InsertImage = z.infer<typeof insertImageSchema>;
 export type Image = typeof images.$inferSelect;
+
+export type InsertCategory = z.infer<typeof insertCategorySchema>;
+export type Category = typeof categories.$inferSelect;
+
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+export type Product = typeof products.$inferSelect;

@@ -1,4 +1,4 @@
-import { users, chatSessions, messages, images, type User, type InsertUser, type ChatSession, type InsertChatSession, type Message, type InsertMessage, type Image, type InsertImage } from "@shared/schema";
+import { users, chatSessions, messages, images, categories, products, type User, type InsertUser, type ChatSession, type InsertChatSession, type Message, type InsertMessage, type Image, type InsertImage, type Category, type InsertCategory, type Product, type InsertProduct } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { cacheManager, CACHE_KEYS, CACHE_TTL } from "./cache";
@@ -28,6 +28,20 @@ export interface IStorage {
   getImageByMessageId(messageId: number): Promise<Image | undefined>;
   createImage(image: InsertImage): Promise<Image>;
   updateImage(id: number, updates: Partial<Image>): Promise<Image | undefined>;
+
+  // Categories
+  getCategory(id: number): Promise<Category | undefined>;
+  getCategoryBySlug(slug: string): Promise<Category | undefined>;
+  getCategoriesByParent(parentId?: number): Promise<Category[]>;
+  getAllCategories(): Promise<Category[]>;
+  createCategory(category: InsertCategory): Promise<Category>;
+
+  // Products
+  getProduct(id: number): Promise<Product | undefined>;
+  getProductBySlug(slug: string): Promise<Product | undefined>;
+  getProductsByCategory(categoryId: number): Promise<Product[]>;
+  getAllProducts(): Promise<Product[]>;
+  createProduct(product: InsertProduct): Promise<Product>;
 }
 
 export class DatabaseStorage implements IStorage {
