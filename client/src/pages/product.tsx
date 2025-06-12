@@ -44,16 +44,24 @@ export default function ProductPage() {
 
   const category = allCategories?.find(c => c.id === product?.categoryId);
 
-  // Create breadcrumb navigation
-  const breadcrumbs = category?.path.split('/').map((pathPart, index, array) => {
-    const partialPath = array.slice(0, index + 1).join('/');
-    const categoryForPath = allCategories?.find(c => c.path === partialPath);
-    return {
-      name: pathPart,
-      slug: categoryForPath?.slug || '',
-      isLast: index === array.length - 1
-    };
-  }) || [];
+  // Create breadcrumb navigation - use parent category path and exclude product-specific category
+  const breadcrumbs = (() => {
+    if (!category?.path) return [];
+    
+    // Split the path and exclude the last segment if it matches the product name
+    const pathParts = category.path.split('/');
+    const relevantParts = pathParts.filter(part => part !== product?.name);
+    
+    return relevantParts.map((pathPart, index) => {
+      const partialPath = relevantParts.slice(0, index + 1).join('/');
+      const categoryForPath = allCategories?.find(c => c.path === partialPath);
+      return {
+        name: pathPart,
+        slug: categoryForPath?.slug || '',
+        isLast: index === relevantParts.length - 1
+      };
+    });
+  })();
 
   if (productLoading) {
     return (
@@ -227,14 +235,40 @@ export default function ProductPage() {
           More from this category
         </h2>
         <div className="text-center py-8">
-          <p className="text-gray-600 dark:text-gray-300 mb-4">
-            Explore more products in the {category?.name} category
-          </p>
-          <Link href={`/catalog/${category?.slug}`}>
-            <Button variant="outline">
-              View All {category?.name} Products
-            </Button>
-          </Link>
+          {(() => {
+            // Find the parent category (not the product-specific one)
+            const pathParts = category?.path.split('/') || [];
+            const parentPath = pathParts.slice(0, -1).join('/');
+            const parentCategory = allCategories?.find(c => c.path === parentPath);
+            
+            if (parentCategory) {
+              return (
+                <>
+                  <p className="text-gray-600 dark:text-gray-300 mb-4">
+                    Explore more products in the {parentCategory.name} category
+                  </p>
+                  <Link href={`/catalog/${parentCategory.slug}`}>
+                    <Button variant="outline">
+                      View All {parentCategory.name} Products
+                    </Button>
+                  </Link>
+                </>
+              );
+            }
+            
+            return (
+              <>
+                <p className="text-gray-600 dark:text-gray-300 mb-4">
+                  Explore more products in our catalog
+                </p>
+                <Link href="/catalog">
+                  <Button variant="outline">
+                    Browse Catalog
+                  </Button>
+                </Link>
+              </>
+            );
+          })()}
         </div>
       </div>
     </div>

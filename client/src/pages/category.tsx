@@ -73,6 +73,10 @@ export default function CategoryPage() {
       slug: categoryForPath?.slug || '',
       isLast: index === array.length - 1
     };
+  }).filter((crumb, index, array) => {
+    // Remove duplicate consecutive entries
+    if (index === 0) return true;
+    return crumb.name !== array[index - 1].name;
   }) || [];
 
   if (categoryLoading) {
