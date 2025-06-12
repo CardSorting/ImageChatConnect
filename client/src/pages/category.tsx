@@ -64,20 +64,27 @@ export default function CategoryPage() {
     queryKey: ["/api/categories"],
   });
 
-  // Create breadcrumb navigation
-  const breadcrumbs = category?.path.split('/').map((pathPart, index, array) => {
-    const partialPath = array.slice(0, index + 1).join('/');
-    const categoryForPath = allCategories?.find(c => c.path === partialPath);
-    return {
-      name: pathPart,
-      slug: categoryForPath?.slug || '',
-      isLast: index === array.length - 1
-    };
-  }).filter((crumb, index, array) => {
-    // Remove duplicate consecutive entries
-    if (index === 0) return true;
-    return crumb.name !== array[index - 1].name;
-  }) || [];
+  // Create simplified breadcrumb navigation
+  const breadcrumbs = (() => {
+    if (!category?.path) return [];
+    
+    const pathParts = category.path.split('/');
+    // Skip "Catalog" for cleaner navigation, limit depth
+    const meaningfulParts = pathParts.slice(1);
+    
+    // Show maximum 3 levels to prevent excessive nesting
+    const simplifiedParts = meaningfulParts.slice(0, 3);
+    
+    return simplifiedParts.map((pathPart, index) => {
+      const partialPath = ['Catalog', ...meaningfulParts.slice(0, index + 1)].join('/');
+      const categoryForPath = allCategories?.find(c => c.path === partialPath);
+      return {
+        name: pathPart,
+        slug: categoryForPath?.slug || '',
+        isLast: index === simplifiedParts.length - 1
+      };
+    });
+  })();
 
   if (categoryLoading) {
     return (

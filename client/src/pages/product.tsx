@@ -44,21 +44,25 @@ export default function ProductPage() {
 
   const category = allCategories?.find(c => c.id === product?.categoryId);
 
-  // Create breadcrumb navigation - use parent category path and exclude product-specific category
+  // Create simplified breadcrumb navigation - show only main category levels
   const breadcrumbs = (() => {
     if (!category?.path) return [];
     
-    // Split the path and exclude the last segment if it matches the product name
     const pathParts = category.path.split('/');
-    const relevantParts = pathParts.filter(part => part !== product?.name);
+    // Skip "Catalog" and product name, focus on main categories
+    const meaningfulParts = pathParts.slice(1).filter(part => part !== product?.name);
     
-    return relevantParts.map((pathPart, index) => {
-      const partialPath = relevantParts.slice(0, index + 1).join('/');
+    // Limit to 2 levels maximum for cleaner navigation
+    const simplifiedParts = meaningfulParts.slice(0, 2);
+    
+    return simplifiedParts.map((pathPart, index) => {
+      // Build partial path starting from root
+      const partialPath = ['Catalog', ...meaningfulParts.slice(0, index + 1)].join('/');
       const categoryForPath = allCategories?.find(c => c.path === partialPath);
       return {
         name: pathPart,
         slug: categoryForPath?.slug || '',
-        isLast: index === relevantParts.length - 1
+        isLast: index === simplifiedParts.length - 1
       };
     });
   })();
