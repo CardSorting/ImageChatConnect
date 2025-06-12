@@ -64,26 +64,13 @@ export default function CategoryPage() {
     queryKey: ["/api/categories"],
   });
 
-  // Create simplified breadcrumb navigation
-  const breadcrumbs = (() => {
-    if (!category?.path) return [];
-    
+  // Simplified breadcrumb - determine if this is a main category or subcategory
+  const isMainCategory = category?.path === `Catalog/${category?.name}`;
+  const parentCategory = (() => {
+    if (!category?.path || isMainCategory) return null;
     const pathParts = category.path.split('/');
-    // Skip "Catalog" for cleaner navigation, limit depth
-    const meaningfulParts = pathParts.slice(1);
-    
-    // Show maximum 3 levels to prevent excessive nesting
-    const simplifiedParts = meaningfulParts.slice(0, 3);
-    
-    return simplifiedParts.map((pathPart, index) => {
-      const partialPath = ['Catalog', ...meaningfulParts.slice(0, index + 1)].join('/');
-      const categoryForPath = allCategories?.find(c => c.path === partialPath);
-      return {
-        name: pathPart,
-        slug: categoryForPath?.slug || '',
-        isLast: index === simplifiedParts.length - 1
-      };
-    });
+    const parentCategoryName = pathParts[1];
+    return allCategories?.find(c => c.path === `Catalog/${parentCategoryName}`);
   })();
 
   if (categoryLoading) {
@@ -119,21 +106,19 @@ export default function CategoryPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Breadcrumb Navigation */}
+      {/* Simplified Breadcrumb Navigation */}
       <nav className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300 mb-6">
         <Link href="/catalog" className="hover:text-primary">Catalog</Link>
-        {breadcrumbs.map((crumb, index) => (
-          <div key={index} className="flex items-center space-x-2">
+        {parentCategory && (
+          <>
             <ChevronRight className="h-4 w-4" />
-            {crumb.isLast ? (
-              <span className="text-gray-900 dark:text-white font-medium">{crumb.name}</span>
-            ) : (
-              <Link href={`/catalog/${crumb.slug}`} className="hover:text-primary">
-                {crumb.name}
-              </Link>
-            )}
-          </div>
-        ))}
+            <Link href={`/catalog/${parentCategory.slug}`} className="hover:text-primary">
+              {parentCategory.name}
+            </Link>
+          </>
+        )}
+        <ChevronRight className="h-4 w-4" />
+        <span className="text-gray-900 dark:text-white font-medium">{category.name}</span>
       </nav>
 
       {/* Category Header */}

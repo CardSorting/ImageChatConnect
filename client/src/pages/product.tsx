@@ -44,27 +44,13 @@ export default function ProductPage() {
 
   const category = allCategories?.find(c => c.id === product?.categoryId);
 
-  // Create simplified breadcrumb navigation - show only main category levels
-  const breadcrumbs = (() => {
-    if (!category?.path) return [];
-    
+  // Simplified breadcrumb - just show main category
+  const mainCategory = (() => {
+    if (!category?.path) return null;
     const pathParts = category.path.split('/');
-    // Skip "Catalog" and product name, focus on main categories
-    const meaningfulParts = pathParts.slice(1).filter(part => part !== product?.name);
-    
-    // Limit to 2 levels maximum for cleaner navigation
-    const simplifiedParts = meaningfulParts.slice(0, 2);
-    
-    return simplifiedParts.map((pathPart, index) => {
-      // Build partial path starting from root
-      const partialPath = ['Catalog', ...meaningfulParts.slice(0, index + 1)].join('/');
-      const categoryForPath = allCategories?.find(c => c.path === partialPath);
-      return {
-        name: pathPart,
-        slug: categoryForPath?.slug || '',
-        isLast: index === simplifiedParts.length - 1
-      };
-    });
+    // Get the first meaningful category after "Catalog"
+    const mainCategoryName = pathParts[1];
+    return allCategories?.find(c => c.path === `Catalog/${mainCategoryName}`);
   })();
 
   if (productLoading) {
@@ -103,17 +89,17 @@ export default function ProductPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Breadcrumb Navigation */}
+      {/* Simplified Breadcrumb Navigation */}
       <nav className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300 mb-6">
         <Link href="/catalog" className="hover:text-primary">Catalog</Link>
-        {breadcrumbs.map((crumb, index) => (
-          <div key={index} className="flex items-center space-x-2">
+        {mainCategory && (
+          <>
             <ChevronRight className="h-4 w-4" />
-            <Link href={`/catalog/${crumb.slug}`} className="hover:text-primary">
-              {crumb.name}
+            <Link href={`/catalog/${mainCategory.slug}`} className="hover:text-primary">
+              {mainCategory.name}
             </Link>
-          </div>
-        ))}
+          </>
+        )}
         <ChevronRight className="h-4 w-4" />
         <span className="text-gray-900 dark:text-white font-medium">{product.name}</span>
       </nav>
@@ -239,40 +225,29 @@ export default function ProductPage() {
           More from this category
         </h2>
         <div className="text-center py-8">
-          {(() => {
-            // Find the parent category (not the product-specific one)
-            const pathParts = category?.path.split('/') || [];
-            const parentPath = pathParts.slice(0, -1).join('/');
-            const parentCategory = allCategories?.find(c => c.path === parentPath);
-            
-            if (parentCategory) {
-              return (
-                <>
-                  <p className="text-gray-600 dark:text-gray-300 mb-4">
-                    Explore more products in the {parentCategory.name} category
-                  </p>
-                  <Link href={`/catalog/${parentCategory.slug}`}>
-                    <Button variant="outline">
-                      View All {parentCategory.name} Products
-                    </Button>
-                  </Link>
-                </>
-              );
-            }
-            
-            return (
-              <>
-                <p className="text-gray-600 dark:text-gray-300 mb-4">
-                  Explore more products in our catalog
-                </p>
-                <Link href="/catalog">
-                  <Button variant="outline">
-                    Browse Catalog
-                  </Button>
-                </Link>
-              </>
-            );
-          })()}
+          {mainCategory ? (
+            <>
+              <p className="text-gray-600 dark:text-gray-300 mb-4">
+                Explore more products in the {mainCategory.name} category
+              </p>
+              <Link href={`/catalog/${mainCategory.slug}`}>
+                <Button variant="outline">
+                  View All {mainCategory.name} Products
+                </Button>
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="text-gray-600 dark:text-gray-300 mb-4">
+                Explore more products in our catalog
+              </p>
+              <Link href="/catalog">
+                <Button variant="outline">
+                  Browse Catalog
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </div>
