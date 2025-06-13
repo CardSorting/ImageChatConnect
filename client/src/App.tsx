@@ -41,19 +41,32 @@ function Router() {
   
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <Navigation />
-      <div className={isMobile && !isChatRoute ? "pb-20" : ""}>
-        <Switch>
-          <Route path="/" component={Home} />
-          <Route path="/chat" component={Home} />
-          <Route path="/catalog" component={Catalog} />
-          <Route path="/catalog/:slug" component={CategoryPage} />
-          <Route path="/products/:slug" component={ProductPage} />
-          <Route component={NotFound} />
-        </Switch>
-      </div>
-      {/* Show global mobile navigation only for non-chat routes */}
-      {isMobile && !isChatRoute && <MobileNavigation />}
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/chat" component={Home} />
+        <Route path="/catalog">
+          <Navigation />
+          <div className={isMobile ? "pb-20" : ""}>
+            <Catalog />
+          </div>
+          {isMobile && <MobileNavigation />}
+        </Route>
+        <Route path="/catalog/:slug">
+          <Navigation />
+          <div className={isMobile ? "pb-20" : ""}>
+            <CategoryPage />
+          </div>
+          {isMobile && <MobileNavigation />}
+        </Route>
+        <Route path="/products/:slug">
+          <Navigation />
+          <div className={isMobile ? "pb-20" : ""}>
+            <ProductPage />
+          </div>
+          {isMobile && <MobileNavigation />}
+        </Route>
+        <Route component={NotFound} />
+      </Switch>
     </div>
   );
 }
