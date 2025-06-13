@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import multer from "multer";
 import { fal } from "@fal-ai/client";
 import { insertMessageSchema, insertImageSchema } from "@shared/schema";
@@ -49,6 +50,9 @@ function broadcastToSession(sessionId: number, data: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup Replit Auth middleware
+  await setupAuth(app);
+
   // Enterprise-grade middleware stack with development-optimized CSP
   const isDevelopment = process.env.NODE_ENV === 'development';
   
@@ -103,21 +107,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     next();
   });
 
-  // Get or create session based on browser session
-  app.get("/api/chat/session", async (req, res) => {
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Get or create session for authenticated user
+  app.get("/api/chat/session", isAuthenticated, async (req: any, res) => {
     const startTime = Date.now();
     try {
-      let userId = req.session.userId;
-      
-      // Create new user session if doesn't exist
-      if (!userId) {
-        const newUser = await storage.createUser({
-          username: `user_${Date.now()}`,
-          password: "session_based"
-        });
-        userId = newUser.id;
-        req.session.userId = userId;
-      }
+      const userId = req.user.claims.sub;
       
       const sessions = await storage.getChatSessionsByUser(userId);
       
@@ -151,14 +157,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all sessions for current user
-  app.get("/api/chat/sessions", async (req, res) => {
+  app.get("/api/chat/sessions", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.session.userId;
-      
-      if (!userId) {
-        return res.status(401).json({ error: "No user session found" });
-      }
-      
+      const userId = req.user.claims.sub;
       const sessions = await storage.getChatSessionsByUser(userId);
       res.json(sessions);
     } catch (error) {
@@ -167,13 +168,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new chat session
-  app.post("/api/chat/session", async (req, res) => {
+  app.post("/api/chat/session", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.session.userId;
-      
-      if (!userId) {
-        return res.status(401).json({ error: "No user session found" });
-      }
+      const userId = req.user.claims.sub;
       
       // Generate a unique session name
       const sessionCount = (await storage.getChatSessionsByUser(userId)).length;
