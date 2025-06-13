@@ -71,21 +71,17 @@ export default function ChatContainer() {
     refetchOnWindowFocus: false,
   });
 
-  // Auto-refresh when there are processing messages
+  // Clear any existing intervals on component mount to stop excessive polling
   useEffect(() => {
-    const hasProcessing = messages.some(msg => 
-      msg.type === "processing" || 
-      (msg.image && msg.image.status === "processing")
-    );
-
-    if (hasProcessing) {
-      const interval = setInterval(() => {
-        refetchMessages();
-      }, 2000);
-
-      return () => clearInterval(interval);
-    }
-  }, [messages, refetchMessages]);
+    return () => {
+      // Cleanup any intervals that might be running
+      const highestId = setTimeout(() => {}, 0);
+      for (let i = 0; i < highestId; i++) {
+        clearTimeout(i);
+        clearInterval(i);
+      }
+    };
+  }, []);
 
   // Create new session mutation
   const createSessionMutation = useMutation({
