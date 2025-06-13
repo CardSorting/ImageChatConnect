@@ -9,6 +9,7 @@ import { insertMessageSchema, insertImageSchema } from "@shared/schema";
 import { CacheService } from "./cacheService";
 import { ConnectionOptimizer } from "./queryOptimizer";
 import { generalRateLimit, apiRateLimit, uploadRateLimit } from "./rateLimit";
+import { cacheManager } from "./cache";
 import compression from "compression";
 import helmet from "helmet";
 import { messageQueue } from "./messageQueue";
@@ -439,14 +440,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete chat session
-  app.delete("/api/chat/session/:sessionId", async (req, res) => {
+  app.delete("/api/chat/session/:sessionId", isAuthenticated, async (req: any, res) => {
     try {
       const sessionId = parseInt(req.params.sessionId);
-      const userId = req.session.userId;
-      
-      if (!userId) {
-        return res.status(401).json({ error: "No session found" });
-      }
+      const userId = req.user.claims.sub;
       
       // Verify session belongs to user
       const session = await storage.getChatSession(sessionId);
@@ -455,6 +452,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       await storage.deleteChatSession(sessionId);
+      
+      // Invalidate caches
+      CacheService.delete(`session_${sessionId}`);
+      CacheService.delete(`user_sessions_${userId}`);
+      
+      // Broadcast session deletion to WebSocket clients
+      broadcastToSession(sessionId, { type: "session_deleted", sessionId });
       
       res.json({ success: true });
     } catch (error) {
