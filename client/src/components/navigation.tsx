@@ -60,40 +60,7 @@ export default function Navigation() {
         </div>
       </nav>
 
-      {/* Mobile Bottom Navigation */}
-      {isMobile && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
-          <div className="flex items-center justify-around py-2 px-4">
-            <Link href="/chat">
-              <Button
-                variant="ghost"
-                className={`flex flex-col items-center py-3 space-y-1 rounded-2xl flex-1 mx-1 transition-all duration-300 ${
-                  isActive("/") 
-                    ? 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/30' 
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-                }`}
-              >
-                <Palette className="h-5 w-5" />
-                <span className="text-xs font-medium">AI Studio</span>
-              </Button>
-            </Link>
 
-            <Link href="/catalog">
-              <Button
-                variant="ghost"
-                className={`flex flex-col items-center py-3 space-y-1 rounded-2xl flex-1 mx-1 transition-all duration-300 ${
-                  isActive("/catalog") 
-                    ? 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/30' 
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-                }`}
-              >
-                <Package className="h-5 w-5" />
-                <span className="text-xs font-medium">Catalog</span>
-              </Button>
-            </Link>
-          </div>
-        </div>
-      )}
     </>
   );
 }

@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Navigation from "@/components/navigation";
+import MobileNavigation from "@/components/mobile-navigation";
 import NotFound from "@/pages/not-found";
 import Chat from "@/pages/chat";
 import Catalog from "@/pages/catalog";
@@ -27,6 +28,7 @@ function Router() {
           <Route component={NotFound} />
         </Switch>
       </div>
+
     </div>
   );
 }

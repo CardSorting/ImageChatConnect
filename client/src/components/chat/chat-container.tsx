@@ -33,9 +33,16 @@ interface Message {
   };
 }
 
-export default function ChatContainer() {
+interface ChatContainerProps {
+  activeTab?: 'chat' | 'sessions' | 'profile';
+  onTabChange?: (tab: 'chat' | 'sessions' | 'profile') => void;
+}
+
+export default function ChatContainer({ 
+  activeTab = 'chat', 
+  onTabChange 
+}: ChatContainerProps = {}) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'chat' | 'sessions' | 'profile'>('chat');
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
