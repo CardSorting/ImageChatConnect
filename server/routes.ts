@@ -594,23 +594,10 @@ async function processProductCustomization(userImageBase64: string, prompt: stri
   try {
     console.log(`🎨 Starting product image merging for ID: ${customizationId}`);
     
-    // Create a comprehensive prompt that describes the merging task
-    const detailedPrompt = `
-Create a professional product mockup by intelligently merging a user's design with a ${product?.name || 'apparel item'}. 
-
-Task: ${prompt}
-
-Requirements:
-- Show the user's design naturally integrated onto the product
-- Maintain realistic lighting, shadows, and fabric texture
-- Ensure the design appears as if it was professionally printed/applied
-- Keep the product's original shape and proportions
-- Create a high-quality, marketing-ready result
-
-The final image should look like a professional product photograph that could be used in an e-commerce store.
-    `.trim();
+    // Create a comprehensive prompt for product mockup generation
+    const detailedPrompt = `Create a professional product mockup by merging the uploaded design onto a ${product?.name || 'apparel item'}. ${prompt}. The result should look like a high-quality product photograph with the user's design naturally integrated onto the item. Maintain realistic lighting, shadows, and fabric texture. The design should appear as if it was professionally printed/applied to the product.`;
     
-    // Use OpenAI GPT-4 Image for intelligent image merging
+    // Use OpenAI DALL-E 3 for product customization
     const response = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST",
       headers: {
@@ -618,15 +605,18 @@ The final image should look like a professional product photograph that could be
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "gpt-image-1",
+        model: "dall-e-3",
         prompt: detailedPrompt,
-        size: "1024x1024"
+        n: 1,
+        size: "1024x1024",
+        quality: "standard"
       })
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`OpenAI API error: ${response.status} ${response.statusText} - ${errorText}`);
+      console.error(`OpenAI API error: ${response.status} ${response.statusText} - ${errorText}`);
+      throw new Error(`OpenAI API error: ${response.status} ${response.statusText}`);
     }
 
     const result = await response.json();
