@@ -41,6 +41,7 @@ export default function ProductPage() {
   const [processingStatus, setProcessingStatus] = useState<string>("");
   const [ws, setWs] = useState<WebSocket | null>(null);
   const [customizationId, setCustomizationId] = useState<number | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -186,6 +187,28 @@ export default function ProductPage() {
     reader.readAsDataURL(file);
   }, []);
 
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      const file = files[0];
+      if (file.type.startsWith('image/')) {
+        handleFileSelect(file);
+      }
+    }
+  }, [handleFileSelect]);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  }, []);
+
   const handleFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -266,216 +289,212 @@ export default function ProductPage() {
         <span className="text-gray-900 dark:text-white font-medium">{product.name}</span>
       </nav>
 
-      {/* AI Customization Interface */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-        {/* Product Preview & Upload Area */}
-        <div className="space-y-6">
-          {/* AI Customization Results */}
+      {/* Simplified AI Customization Interface */}
+      <div className="max-w-4xl mx-auto">
+        {/* Main Product Display with Drag & Drop */}
+        <div className="relative">
           {processedImage ? (
-            <Card className="overflow-hidden border-2 border-green-200 dark:border-green-800">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                    <Sparkles className="h-4 w-4 text-white" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-green-700 dark:text-green-300">Your AI-Customized Design</h3>
-                </div>
-                <div className="relative">
-                  <img
-                    src={processedImage}
-                    alt="AI Customized Design"
-                    className="w-full h-auto object-cover rounded-lg mb-4 shadow-lg"
-                    loading="lazy"
-                  />
-                  <div className="absolute top-3 right-3">
-                    <Badge className="bg-green-500 text-white">
-                      <Wand2 className="h-3 w-3 mr-1" />
-                      AI Enhanced
-                    </Badge>
-                  </div>
-                </div>
-                <div className="flex gap-3 mt-4">
-                  <Button 
-                    onClick={() => {
-                      const link = document.createElement('a');
-                      link.href = processedImage;
-                      link.download = `customized-${product.name.toLowerCase().replace(/\s+/g, '-')}.jpg`;
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                    }}
-                    className="flex-1"
-                  >
-                    <ArrowLeft className="h-4 w-4 mr-2" />
-                    Download Design
-                  </Button>
-                  <Button 
-                    variant="outline"
-                    onClick={() => {
-                      setProcessedImage(null);
-                      setSelectedImage(null);
-                      setImagePreview(null);
-                      setCustomPrompt("");
-                      setCustomizationId(null);
-                      setIsProcessing(false);
-                      setProcessingStatus("");
-                      if (fileInputRef.current) {
-                        fileInputRef.current.value = '';
-                      }
-                      if (ws) {
-                        ws.close();
-                        setWs(null);
-                      }
-                    }}
-                  >
-                    Create New
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            /* Processed Result */
+            <div className="text-center space-y-6">
+              <div className="relative inline-block">
+                <img
+                  src={processedImage}
+                  alt="AI Customized Design"
+                  className="max-w-full h-auto rounded-lg shadow-xl"
+                  loading="lazy"
+                />
+                <Badge className="absolute top-4 right-4 bg-green-500 text-white">
+                  <Wand2 className="h-3 w-3 mr-1" />
+                  AI Enhanced
+                </Badge>
+              </div>
+              <div className="flex gap-4 justify-center">
+                <Button 
+                  onClick={() => {
+                    const link = document.createElement('a');
+                    link.href = processedImage;
+                    link.download = `customized-${product.name.toLowerCase().replace(/\s+/g, '-')}.jpg`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                  }}
+                  size="lg"
+                >
+                  Download Design
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="lg"
+                  onClick={() => {
+                    setProcessedImage(null);
+                    setSelectedImage(null);
+                    setImagePreview(null);
+                    setCustomPrompt("");
+                    setCustomizationId(null);
+                    setIsProcessing(false);
+                    setProcessingStatus("");
+                    if (fileInputRef.current) {
+                      fileInputRef.current.value = '';
+                    }
+                    if (ws) {
+                      ws.close();
+                      setWs(null);
+                    }
+                  }}
+                >
+                  Create New
+                </Button>
+              </div>
+            </div>
           ) : isProcessing ? (
-            <Card className="overflow-hidden border-2 border-blue-200 dark:border-blue-800">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center animate-pulse">
-                    <Wand2 className="h-4 w-4 text-white" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-blue-700 dark:text-blue-300">AI Processing</h3>
-                </div>
-                <div className="space-y-4">
-                  <div className="h-64 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg flex items-center justify-center">
-                    <div className="text-center">
-                      <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent mx-auto mb-4"></div>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{processingStatus}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
-                    <div className="animate-pulse w-2 h-2 bg-blue-500 rounded-full"></div>
-                    AI is transforming your design with advanced neural networks
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            /* Processing State */
+            <div className="text-center space-y-6 py-16">
+              <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-500 border-t-transparent mx-auto"></div>
+              <div>
+                <h3 className="text-xl font-semibold text-purple-700 dark:text-purple-300">AI Processing</h3>
+                <p className="text-gray-600 dark:text-gray-400">{processingStatus}</p>
+              </div>
+            </div>
           ) : (
-            <Card className="overflow-hidden">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <Palette className="h-5 w-5 text-primary" />
-                  <h3 className="text-lg font-semibold">Base Product</h3>
-                </div>
+            /* Upload State */
+            <div 
+              className={`relative border-2 border-dashed rounded-lg transition-colors cursor-pointer ${
+                isDragOver
+                  ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/10'
+                  : selectedImage 
+                    ? 'border-green-500 bg-green-50 dark:bg-green-900/10' 
+                    : 'border-gray-300 dark:border-gray-600 hover:border-purple-500'
+              }`}
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <div className="relative">
                 <img
                   src={product.image}
                   alt={product.name}
-                  className="w-full h-auto object-cover rounded-lg mb-4"
+                  className="w-full h-auto rounded-lg"
                   loading="lazy"
                 />
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Upload your design below to see AI customization in action
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Image Upload Area */}
-          <Card className="overflow-hidden border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-primary transition-colors">
-            <CardContent className="p-8">
-              <div className="text-center">
-                {imagePreview ? (
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-3 justify-center mb-4">
-                      <Sparkles className="h-5 w-5 text-green-500" />
-                      <span className="text-lg font-semibold text-green-600 dark:text-green-400">
-                        Image Ready for AI Magic!
-                      </span>
-                    </div>
-                    <div className="relative max-w-sm mx-auto">
-                      <img
-                        src={imagePreview}
-                        alt="Preview"
-                        className="w-full h-auto object-cover rounded-lg shadow-lg"
-                      />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="absolute top-2 right-2 bg-white/90 hover:bg-white"
-                        onClick={() => {
-                          setSelectedImage(null);
-                          setImagePreview(null);
-                          if (fileInputRef.current) {
-                            fileInputRef.current.value = '';
-                          }
-                        }}
-                      >
-                        Change
-                      </Button>
-                    </div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      Perfect! Now describe how you want to customize it below.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="mx-auto w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
-                      <Upload className="h-8 w-8 text-gray-400" />
+                <div className="absolute inset-0 bg-black bg-opacity-40 rounded-lg flex items-center justify-center">
+                  <div className="text-center text-white space-y-4">
+                    <div className="mx-auto w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                      <Upload className="h-8 w-8" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                        Upload Your Design
+                      <h3 className="text-xl font-bold mb-2">
+                        {selectedImage ? 'Image Ready!' : 'Drop Your Design Here'}
                       </h3>
-                      <p className="text-gray-600 dark:text-gray-400 mb-4">
-                        Upload an image to customize with AI or start with your own design
-                      </p>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileChange}
-                        className="hidden"
-                        id="image-upload"
-                      />
-                      <Button
-                        onClick={() => fileInputRef.current?.click()}
-                        className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
-                      >
-                        <ImageIcon className="h-4 w-4 mr-2" />
-                        Choose Image
-                      </Button>
-                      <p className="text-xs text-gray-500 mt-2">
-                        PNG, JPG up to 10MB
+                      <p className="text-sm opacity-90">
+                        {selectedImage ? 'Choose a style below to transform' : 'Or click to browse files'}
                       </p>
                     </div>
                   </div>
-                )}
+                </div>
               </div>
-            </CardContent>
-          </Card>
+              
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileSelect(file);
+                }}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
+            </div>
+          )}
         </div>
 
-        {/* AI Customization Controls */}
-        <div className="space-y-6">
-          {/* Product Header */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Badge variant="secondary">{category?.name}</Badge>
-              <Badge variant="outline" className="bg-gradient-to-r from-purple-100 to-blue-100 dark:from-purple-900/30 dark:to-blue-900/30">
-                <Wand2 className="h-3 w-3 mr-1" />
-                AI Customizable
-              </Badge>
+        {/* Style Transformation Buttons - Only show when image is uploaded */}
+        {selectedImage && !isProcessing && !processedImage && (
+          <div className="mt-8 space-y-6">
+            <div className="text-center">
+              <h3 className="text-xl font-semibold mb-2">Choose Your Style</h3>
+              <p className="text-gray-600 dark:text-gray-400">Apply instant AI transformations to your design</p>
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-              Customize Your {product.name}
-            </h1>
-            <div className="text-2xl font-bold text-primary mb-4">
-              From ${product.price}
+            
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-20 flex-col"
+                onClick={() => {
+                  setCustomPrompt("Transform into a vibrant watercolor painting with soft brush strokes and flowing colors");
+                  handleCustomizeClick();
+                }}
+              >
+                <Palette className="h-6 w-6 mb-2" />
+                <span>Watercolor</span>
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-20 flex-col"
+                onClick={() => {
+                  setCustomPrompt("Convert to anime/manga style with bold outlines, cel shading, and vibrant colors");
+                  handleCustomizeClick();
+                }}
+              >
+                <Sparkles className="h-6 w-6 mb-2" />
+                <span>Anime Style</span>
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-20 flex-col"
+                onClick={() => {
+                  setCustomPrompt("Create a vintage retro aesthetic with warm tones, film grain, and nostalgic feeling");
+                  handleCustomizeClick();
+                }}
+              >
+                <ImageIcon className="h-6 w-6 mb-2" />
+                <span>Vintage</span>
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-20 flex-col"
+                onClick={() => {
+                  setCustomPrompt("Transform into cyberpunk style with neon colors, futuristic elements, and dark atmosphere");
+                  handleCustomizeClick();
+                }}
+              >
+                <Wand2 className="h-6 w-6 mb-2" />
+                <span>Cyberpunk</span>
+              </Button>
             </div>
-            <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
-              Upload your design and let our AI transform it into the perfect custom {product.name.toLowerCase()}. 
-              Describe your vision and watch it come to life!
-            </p>
+            
+            {/* Custom Prompt Option */}
+            <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6">
+              <h4 className="font-medium mb-3">Custom Transformation</h4>
+              <div className="flex gap-3">
+                <input
+                  type="text"
+                  value={customPrompt}
+                  onChange={(e) => setCustomPrompt(e.target.value)}
+                  placeholder="Describe your custom transformation..."
+                  className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+                <Button
+                  onClick={handleCustomizeClick}
+                  disabled={!customPrompt.trim()}
+                >
+                  Transform
+                </Button>
+              </div>
+            </div>
           </div>
-
-          {/* AI Customization Form */}
-          <Card className="border-2 border-primary/20">
+        )}
+      </div>
+    </div>
+  );
+}
             <CardContent className="p-6">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
