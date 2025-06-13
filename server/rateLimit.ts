@@ -65,6 +65,6 @@ export class RateLimiter {
 }
 
 // More permissive rate limiters for better UX while maintaining protection
-export const generalRateLimit = new RateLimiter(120, 60000); // 120 requests per minute
-export const apiRateLimit = new RateLimiter(100, 60000); // 100 API requests per minute  
-export const uploadRateLimit = new RateLimiter(10, 60000); // 10 uploads per minute
+export const generalRateLimit = new RateLimiter(200, 60000); // 200 requests per minute
+export const apiRateLimit = new RateLimiter(150, 60000); // 150 API requests per minute  
+export const uploadRateLimit = new RateLimiter(15, 60000); // 15 uploads per minute

@@ -45,8 +45,8 @@ export default function ChatContainer() {
   // Get all sessions
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery<ChatSession[]>({
     queryKey: ["/api/chat/sessions"],
-    staleTime: 0, // Always refetch to ensure fresh data
-    gcTime: 1000 * 60, // Keep in cache for 1 minute
+    staleTime: 1000 * 30, // Cache for 30 seconds
+    gcTime: 1000 * 60 * 5, // Keep in cache for 5 minutes
   });
 
   // Get current session (either selected or most recent)
@@ -67,8 +67,9 @@ export default function ChatContainer() {
       return await response.json();
     },
     enabled: !!activeSessionId,
-    staleTime: 0, // Always fetch fresh data when invalidated
+    staleTime: 1000 * 15, // Cache for 15 seconds
     refetchOnWindowFocus: false,
+    refetchInterval: false, // Disable automatic refetching
   });
 
   // WebSocket connection for real-time updates
@@ -76,7 +77,11 @@ export default function ChatContainer() {
     if (!activeSessionId) return;
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const host = window.location.hostname;
+    const port = window.location.port || (protocol === "wss:" ? "443" : "80");
+    const wsUrl = `${protocol}//${host}:${port}/ws`;
+    
+    console.log(`Attempting WebSocket connection to: ${wsUrl}`);
     const socket = new WebSocket(wsUrl);
 
     socket.onopen = () => {
@@ -188,7 +193,7 @@ export default function ChatContainer() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Poll for message updates every 2 seconds when there are processing messages
+  // Poll for message updates every 10 seconds when there are processing messages (reduced frequency)
   useEffect(() => {
     if (!Array.isArray(messages) || messages.length === 0) return;
     
@@ -199,7 +204,7 @@ export default function ChatContainer() {
     if (hasProcessingMessages) {
       const interval = setInterval(() => {
         refetchMessages();
-      }, 2000);
+      }, 10000); // Increased from 2 seconds to 10 seconds to avoid rate limiting
 
       return () => clearInterval(interval);
     }
