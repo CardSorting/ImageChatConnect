@@ -612,6 +612,15 @@ async function processImageWithFlux(imageUrl: string, prompt: string, imageId: n
       const cacheKey = `messages_with_images_${sessionId}`;
       CacheService.delete(cacheKey);
 
+      // Broadcast real-time update via WebSocket
+      broadcastToSession(sessionId, {
+        type: 'ai_processing_complete',
+        sessionId: sessionId,
+        messageId: successMessage.id,
+        imageUrl: editedImageUrl,
+        timestamp: new Date().toISOString()
+      });
+
     } else {
       throw new Error("No edited image returned from FLUX API");
     }

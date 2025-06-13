@@ -71,17 +71,49 @@ export default function ChatContainer() {
     refetchOnWindowFocus: false,
   });
 
-  // Clear any existing intervals on component mount to stop excessive polling
+  // WebSocket connection for real-time updates
   useEffect(() => {
-    return () => {
-      // Cleanup any intervals that might be running
-      const highestId = setTimeout(() => {}, 0);
-      for (let i = 0; i < highestId; i++) {
-        clearTimeout(i);
-        clearInterval(i);
+    if (!activeSessionId) return;
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const socket = new WebSocket(wsUrl);
+
+    socket.onopen = () => {
+      console.log("WebSocket connected");
+      // Subscribe to session updates
+      socket.send(JSON.stringify({
+        type: 'subscribe',
+        sessionId: activeSessionId
+      }));
+    };
+
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        
+        if (data.type === 'ai_processing_complete' && data.sessionId === activeSessionId) {
+          console.log("AI processing complete, refreshing messages");
+          // Invalidate and refetch messages when AI processing completes
+          queryClient.invalidateQueries({ queryKey: ["/api/chat/messages", activeSessionId] });
+        }
+      } catch (error) {
+        console.error("WebSocket message error:", error);
       }
     };
-  }, []);
+
+    socket.onclose = () => {
+      console.log("WebSocket disconnected");
+    };
+
+    socket.onerror = (error) => {
+      console.error("WebSocket error:", error);
+    };
+
+    return () => {
+      socket.close();
+    };
+  }, [activeSessionId, queryClient]);
 
   // Create new session mutation
   const createSessionMutation = useMutation({
