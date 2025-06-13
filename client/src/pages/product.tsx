@@ -1,14 +1,11 @@
+import { useParams, useLocation, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronRight, Upload, Sparkles, Image as ImageIcon, Palette, Wand2, MessageCircle } from "lucide-react";
+import { ArrowLeft, ChevronRight, Upload, Sparkles, ImageIcon, Palette, Wand2 } from "lucide-react";
 import { useState, useCallback, useRef, useEffect } from "react";
-import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import ImagePreview from "@/components/chat/image-preview";
 
 interface Category {
   id: number;
@@ -27,6 +24,13 @@ interface Product {
   image: string;
   price: string;
   description: string;
+  createdAt: string;
+}
+
+interface ChatSession {
+  id: number;
+  title: string;
+  userId: number;
   createdAt: string;
 }
 
@@ -52,29 +56,24 @@ export default function ProductPage() {
       const response = await fetch(`/api/products/${slug}`);
       if (!response.ok) throw new Error("Product not found");
       return response.json();
-    }
+    },
+  });
+
+  const { data: session } = useQuery<ChatSession>({
+    queryKey: ["/api/chat/session"],
   });
 
   const { data: allCategories } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
   });
 
-  // Get current chat session for AI customization
-  const { data: session } = useQuery({
-    queryKey: ["/api/chat/session"],
-    queryFn: async () => {
-      const response = await fetch("/api/chat/session");
-      return response.json();
-    }
-  });
-
-  const category = allCategories?.find(c => c.id === product?.categoryId);
-
-  // Simplified breadcrumb - just show main category
+  // Get main category for breadcrumb
   const mainCategory = (() => {
+    if (!product || !allCategories) return null;
+    const category = allCategories.find(c => c.id === product.categoryId);
     if (!category?.path) return null;
     const pathParts = category.path.split('/');
-    // Get the first meaningful category after "Catalog"
+    if (pathParts.length < 2) return null;
     const mainCategoryName = pathParts[1];
     return allCategories?.find(c => c.path === `Catalog/${mainCategoryName}`);
   })();
@@ -209,47 +208,19 @@ export default function ProductPage() {
     setIsDragOver(false);
   }, []);
 
-  const handleFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        toast({
-          title: "File too large",
-          description: "Please select an image smaller than 10MB",
-          variant: "destructive",
-        });
-        return;
-      }
-      handleFileSelect(file);
+  const handleCustomizeClick = useCallback(() => {
+    if (selectedImage && customPrompt.trim()) {
+      uploadMutation.mutate({ file: selectedImage, prompt: customPrompt });
     }
-  }, [handleFileSelect, toast]);
-
-  const handleCustomizeClick = () => {
-    if (!selectedImage || !customPrompt.trim()) {
-      toast({
-        title: "Missing requirements",
-        description: "Please upload an image and enter a customization prompt",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const finalPrompt = `Customize this ${product?.name || 'product'} with: ${customPrompt.trim()}`;
-    uploadMutation.mutate({ file: selectedImage, prompt: finalPrompt });
-  };
+  }, [selectedImage, customPrompt, uploadMutation]);
 
   if (productLoading) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <Skeleton className="h-6 w-96 mb-6" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <Skeleton className="h-96 w-full" />
-          <div className="space-y-4">
-            <Skeleton className="h-8 w-3/4" />
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-10 w-48" />
-          </div>
+        <div className="animate-pulse space-y-4">
+          <div className="h-6 bg-gray-200 rounded w-1/3"></div>
+          <div className="h-64 bg-gray-200 rounded"></div>
+          <div className="h-8 bg-gray-200 rounded w-1/2"></div>
         </div>
       </div>
     );
@@ -259,9 +230,6 @@ export default function ProductPage() {
     return (
       <div className="container mx-auto px-4 py-8 text-center">
         <h1 className="text-2xl font-bold mb-4">Product Not Found</h1>
-        <p className="text-gray-600 dark:text-gray-300 mb-6">
-          The product you're looking for doesn't exist.
-        </p>
         <Link href="/catalog">
           <Button>
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -274,7 +242,7 @@ export default function ProductPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Simplified Breadcrumb Navigation */}
+      {/* Breadcrumb Navigation */}
       <nav className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300 mb-6">
         <Link href="/catalog" className="hover:text-primary">Catalog</Link>
         {mainCategory && (
@@ -491,261 +459,6 @@ export default function ProductPage() {
             </div>
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
-                  <Sparkles className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    AI Customization Studio
-                  </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Powered by advanced AI image processing
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-6">
-                {/* Customization Prompt */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-900 dark:text-white mb-3">
-                    Describe your customization vision
-                  </label>
-                  <textarea
-                    value={customPrompt}
-                    onChange={(e) => setCustomPrompt(e.target.value)}
-                    placeholder="e.g., Add a mystical forest background with glowing fireflies, change colors to deep purple and gold, make it look magical and dreamy..."
-                    className="w-full h-24 px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white resize-none"
-                    disabled={isProcessing}
-                  />
-                  <p className="text-xs text-gray-500 mt-2">
-                    Be specific about colors, styles, effects, or themes you want
-                  </p>
-                </div>
-
-                {/* AI Processing Button */}
-                <Button
-                  onClick={handleCustomizeClick}
-                  disabled={!selectedImage || !customPrompt.trim() || uploadMutation.isPending || isProcessing}
-                  size="lg"
-                  className="w-full bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white border-0"
-                >
-                  {uploadMutation.isPending || isProcessing ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
-                      Processing with AI...
-                    </>
-                  ) : (
-                    <>
-                      <Wand2 className="h-5 w-5 mr-2" />
-                      Transform with AI Magic
-                    </>
-                  )}
-                </Button>
-
-                {/* Quick Action Buttons */}
-                <div className="grid grid-cols-2 gap-3">
-                  <Link href="/chat">
-                    <Button variant="outline" size="sm" className="w-full">
-                      <MessageCircle className="h-4 w-4 mr-2" />
-                      Chat Studio
-                    </Button>
-                  </Link>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setCustomPrompt("Transform this into a vibrant, artistic masterpiece with beautiful colors and creative effects");
-                    }}
-                    disabled={isProcessing}
-                  >
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    Quick Magic
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Quick Customization Presets */}
-          <Card>
-            <CardContent className="p-6">
-              <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white flex items-center gap-2">
-                <Wand2 className="h-5 w-5 text-primary" />
-                Quick AI Styles
-              </h3>
-              <div className="grid grid-cols-2 gap-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-auto p-3 text-left"
-                  onClick={() => setCustomPrompt("Transform into a vibrant watercolor painting with soft brush strokes and flowing colors")}
-                  disabled={!selectedImage || isProcessing}
-                >
-                  <div>
-                    <div className="font-medium text-sm">Watercolor Art</div>
-                    <div className="text-xs text-gray-500">Soft & artistic</div>
-                  </div>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-auto p-3 text-left"
-                  onClick={() => setCustomPrompt("Convert to anime/manga style with bold outlines, cel shading, and vibrant colors")}
-                  disabled={!selectedImage || isProcessing}
-                >
-                  <div>
-                    <div className="font-medium text-sm">Anime Style</div>
-                    <div className="text-xs text-gray-500">Bold & colorful</div>
-                  </div>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-auto p-3 text-left"
-                  onClick={() => setCustomPrompt("Create a vintage retro aesthetic with warm tones, film grain, and nostalgic feeling")}
-                  disabled={!selectedImage || isProcessing}
-                >
-                  <div>
-                    <div className="font-medium text-sm">Vintage Retro</div>
-                    <div className="text-xs text-gray-500">Nostalgic vibe</div>
-                  </div>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-auto p-3 text-left"
-                  onClick={() => setCustomPrompt("Transform into cyberpunk style with neon colors, futuristic elements, and dark atmosphere")}
-                  disabled={!selectedImage || isProcessing}
-                >
-                  <div>
-                    <div className="font-medium text-sm">Cyberpunk</div>
-                    <div className="text-xs text-gray-500">Neon futuristic</div>
-                  </div>
-                </Button>
-              </div>
-              
-              {selectedImage && !isProcessing && (
-                <div className="mt-4 pt-4 border-t">
-                  <Button
-                    onClick={handleCustomizeClick}
-                    disabled={!customPrompt.trim()}
-                    className="w-full bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600"
-                  >
-                    <Wand2 className="h-4 w-4 mr-2" />
-                    Apply AI Customization
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      {/* AI Customization Examples */}
-      <div className="mt-16">
-        <div className="text-center mb-10">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-            See AI Magic in Action
-          </h2>
-          <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Get inspired by these amazing transformations created by our AI. Upload your own image and let the magic begin!
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
-          {/* Example 1 */}
-          <Card className="overflow-hidden hover:shadow-xl transition-shadow">
-            <CardContent className="p-0">
-              <div className="relative">
-                <div className="aspect-square bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 flex items-center justify-center">
-                  <div className="text-center p-6">
-                    <Sparkles className="h-12 w-12 text-purple-500 mx-auto mb-3" />
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Style Transfer</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      Transform any image into artistic masterpieces with different styles and effects
-                    </p>
-                  </div>
-                </div>
-                <div className="absolute top-3 right-3">
-                  <Badge className="bg-green-500 text-white">Popular</Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Example 2 */}
-          <Card className="overflow-hidden hover:shadow-xl transition-shadow">
-            <CardContent className="p-0">
-              <div className="relative">
-                <div className="aspect-square bg-gradient-to-br from-green-100 to-teal-100 dark:from-green-900/30 dark:to-teal-900/30 flex items-center justify-center">
-                  <div className="text-center p-6">
-                    <Palette className="h-12 w-12 text-teal-500 mx-auto mb-3" />
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Color Magic</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      Change colors, add gradients, and create stunning color combinations automatically
-                    </p>
-                  </div>
-                </div>
-                <div className="absolute top-3 right-3">
-                  <Badge className="bg-blue-500 text-white">Trending</Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Example 3 */}
-          <Card className="overflow-hidden hover:shadow-xl transition-shadow">
-            <CardContent className="p-0">
-              <div className="relative">
-                <div className="aspect-square bg-gradient-to-br from-pink-100 to-orange-100 dark:from-pink-900/30 dark:to-orange-900/30 flex items-center justify-center">
-                  <div className="text-center p-6">
-                    <Wand2 className="h-12 w-12 text-orange-500 mx-auto mb-3" />
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Background Magic</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      Replace backgrounds, add scenic elements, or create fantasy environments
-                    </p>
-                  </div>
-                </div>
-                <div className="absolute top-3 right-3">
-                  <Badge className="bg-purple-500 text-white">Amazing</Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Call to Action */}
-        <div className="text-center bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20 rounded-2xl p-8">
-          <div className="max-w-2xl mx-auto">
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-              Ready to Create Something Amazing?
-            </h3>
-            <p className="text-gray-600 dark:text-gray-300 mb-6">
-              Join thousands of creators who are already using AI to bring their visions to life. Upload your image above and start customizing!
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/chat">
-                <Button size="lg" className="bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600">
-                  <MessageCircle className="h-5 w-5 mr-2" />
-                  Try AI Chat Studio
-                </Button>
-              </Link>
-              {mainCategory && (
-                <Link href={`/catalog/${mainCategory.slug}`}>
-                  <Button variant="outline" size="lg">
-                    Browse More {mainCategory.name}
-                  </Button>
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
