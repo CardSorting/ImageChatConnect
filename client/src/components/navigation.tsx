@@ -17,8 +17,8 @@ export default function Navigation() {
 
   return (
     <>
-      {/* Top Navigation */}
-      <nav className="border-b bg-white dark:bg-gray-900 sticky top-0 z-50">
+      {/* Top Navigation - Hidden on Mobile */}
+      <nav className="border-b bg-white dark:bg-gray-900 sticky top-0 z-50 hidden md:block">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}

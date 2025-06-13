@@ -22,7 +22,7 @@ function Router() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <Navigation />
-      <div className={isMobile ? "pb-20" : ""}>
+      <div className={isMobile && !isChatRoute ? "pb-20" : ""}>
         <Switch>
           <Route path="/" component={Chat} />
           <Route path="/chat" component={Chat} />
