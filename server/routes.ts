@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import multer from "multer";
 import { fal } from "@fal-ai/client";
@@ -9,6 +10,7 @@ import { ConnectionOptimizer } from "./queryOptimizer";
 import { generalRateLimit, apiRateLimit, uploadRateLimit } from "./rateLimit";
 import compression from "compression";
 import helmet from "helmet";
+import { messageQueue } from "./messageQueue";
 import "./types";
 
 // Configure FAL AI client
@@ -30,6 +32,21 @@ const upload = multer({
     }
   },
 });
+
+// WebSocket connection management
+const wsConnections = new Map<number, Set<WebSocket>>();
+
+function broadcastToSession(sessionId: number, data: any) {
+  const connections = wsConnections.get(sessionId);
+  if (connections) {
+    const message = JSON.stringify(data);
+    connections.forEach((ws) => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(message);
+      }
+    });
+  }
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Enterprise-grade middleware stack with development-optimized CSP
@@ -485,6 +502,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  
+  // Set up WebSocket server for real-time updates
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  wss.on('connection', (ws, req) => {
+    console.log('🔌 WebSocket connection established');
+    
+    ws.on('message', (data) => {
+      try {
+        const message = JSON.parse(data.toString());
+        
+        if (message.type === 'subscribe' && message.sessionId) {
+          const sessionId = parseInt(message.sessionId);
+          
+          // Add connection to session group
+          if (!wsConnections.has(sessionId)) {
+            wsConnections.set(sessionId, new Set());
+          }
+          wsConnections.get(sessionId)!.add(ws);
+          
+          console.log(`📊 Client subscribed to session ${sessionId}`);
+          
+          // Send confirmation
+          ws.send(JSON.stringify({ 
+            type: 'subscribed', 
+            sessionId: sessionId 
+          }));
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+      }
+    });
+    
+    ws.on('close', () => {
+      console.log('🔌 WebSocket connection closed');
+      // Remove from all session groups
+      wsConnections.forEach((connections, sessionId) => {
+        connections.delete(ws);
+        if (connections.size === 0) {
+          wsConnections.delete(sessionId);
+        }
+      });
+    });
+    
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+    });
+  });
+  
   return httpServer;
 }
 
