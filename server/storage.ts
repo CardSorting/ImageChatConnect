@@ -6,14 +6,13 @@ import { CacheService } from "./cacheService";
 import { QueryOptimizer, ConnectionOptimizer } from "./queryOptimizer";
 
 export interface IStorage {
-  // Users
-  getUser(id: number): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Users (for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
 
   // Chat Sessions
   getChatSession(id: number): Promise<ChatSession | undefined>;
-  getChatSessionsByUser(userId: number): Promise<ChatSession[]>;
+  getChatSessionsByUser(userId: string): Promise<ChatSession[]>;
   createChatSession(session: InsertChatSession): Promise<ChatSession>;
   deleteChatSession(id: number): Promise<void>;
 
@@ -45,26 +44,23 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  async getUser(id: number): Promise<User | undefined> {
-    return await cacheManager.getOrSet(
-      CACHE_KEYS.USER_PROFILE(id),
-      async () => {
-        const [user] = await db.select().from(users).where(eq(users.id, id));
-        return user || undefined;
-      },
-      CACHE_TTL.LONG
-    );
+  // User operations for Replit Auth
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user || undefined;
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async upsertUser(userData: UpsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
-      .values(insertUser)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
     return user;
   }
