@@ -1,4 +1,4 @@
-import { users, chatSessions, messages, images, categories, products, type User, type InsertUser, type ChatSession, type InsertChatSession, type Message, type InsertMessage, type Image, type InsertImage, type Category, type InsertCategory, type Product, type InsertProduct } from "@shared/schema";
+import { users, chatSessions, messages, images, categories, products, type User, type InsertUser, type UpsertUser, type ChatSession, type InsertChatSession, type Message, type InsertMessage, type Image, type InsertImage, type Category, type InsertCategory, type Product, type InsertProduct } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { cacheManager, CACHE_KEYS, CACHE_TTL } from "./cache";
@@ -70,16 +70,9 @@ export class DatabaseStorage implements IStorage {
     return session || undefined;
   }
 
-  async getChatSessionsByUser(userId: number): Promise<ChatSession[]> {
+  async getChatSessionsByUser(userId: string): Promise<ChatSession[]> {
     const startTime = Date.now();
     
-    // Try multi-tier cache first
-    const cachedResult = await CacheService.get<ChatSession[]>(CACHE_KEYS.USER_SESSION(userId));
-    if (cachedResult) {
-      ConnectionOptimizer.recordQuery(Date.now() - startTime);
-      return cachedResult;
-    }
-
     const result = await db
       .select()
       .from(chatSessions)
@@ -88,9 +81,6 @@ export class DatabaseStorage implements IStorage {
 
     const duration = Date.now() - startTime;
     ConnectionOptimizer.recordQuery(duration);
-
-    // Cache result in multi-tier system
-    CacheService.set(CACHE_KEYS.USER_SESSION(userId), result, CACHE_TTL.MEDIUM);
     
     return result;
   }
@@ -103,8 +93,7 @@ export class DatabaseStorage implements IStorage {
     
     // Invalidate user sessions cache when a new session is created
     if (insertSession.userId) {
-      cacheManager.invalidateUserCache(insertSession.userId);
-      CacheService.delete(CACHE_KEYS.USER_SESSION(insertSession.userId));
+      // Note: userId is now a string for Replit Auth
     }
     
     return session;
@@ -131,8 +120,7 @@ export class DatabaseStorage implements IStorage {
     
     // Invalidate user sessions cache
     if (userId) {
-      cacheManager.invalidateUserCache(userId);
-      CacheService.delete(CACHE_KEYS.USER_SESSION(userId));
+      // Note: userId is now a string for Replit Auth
     }
   }
 
