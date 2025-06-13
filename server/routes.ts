@@ -591,6 +591,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
   return httpServer;
 }
 
+async function processProductCustomization(imageUrl: string, prompt: string, customizationId: number, productId?: string) {
+  try {
+    console.log(`🎨 Starting product customization for ID: ${customizationId}`);
+    
+    // Use FAL FLUX model for image transformation with proper parameters
+    const result = await fal.subscribe("fal-ai/flux-pro/v1.1", {
+      input: {
+        prompt: `Transform this image: ${prompt}`,
+        image_size: "landscape_4_3",
+        num_images: 1,
+        enable_safety_checker: true
+      },
+      logs: true,
+      onQueueUpdate: (update) => {
+        console.log(`🔄 Queue update for customization ${customizationId}:`, update.status);
+      },
+    });
+
+    if (result.data && result.data.images && result.data.images.length > 0) {
+      const editedImageUrl = result.data.images[0].url;
+      console.log(`✅ Product customization complete for ID: ${customizationId}`);
+      
+      // Broadcast completion to WebSocket clients
+      broadcastToSession(customizationId, {
+        type: 'ai_processing_complete',
+        customizationId,
+        imageUrl: editedImageUrl,
+        productId
+      });
+    } else {
+      console.error(`❌ No images returned from FAL for customization ${customizationId}`);
+      broadcastToSession(customizationId, {
+        type: 'ai_processing_error',
+        customizationId,
+        error: 'No processed image returned'
+      });
+    }
+  } catch (error) {
+    console.error(`❌ Error processing product customization ${customizationId}:`, error);
+    broadcastToSession(customizationId, {
+      type: 'ai_processing_error',
+      customizationId,
+      error: 'Processing failed'
+    });
+  }
+}
+
 async function processImageWithFlux(imageUrl: string, prompt: string, imageId: number, processingMessageId: number, sessionId: number) {
   try {
     // Update image status to processing

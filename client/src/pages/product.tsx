@@ -40,6 +40,7 @@ export default function ProductPage() {
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [processingStatus, setProcessingStatus] = useState<string>("");
   const [ws, setWs] = useState<WebSocket | null>(null);
+  const [customizationId, setCustomizationId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -77,9 +78,9 @@ export default function ProductPage() {
     return allCategories?.find(c => c.path === `Catalog/${mainCategoryName}`);
   })();
 
-  // WebSocket connection for real-time updates
+  // WebSocket connection for real-time customization updates
   useEffect(() => {
-    if (!session?.id) return;
+    if (!customizationId) return;
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl = `${protocol}//${window.location.host}/ws`;
@@ -89,7 +90,7 @@ export default function ProductPage() {
       console.log("WebSocket connected for product customization");
       socket.send(JSON.stringify({
         type: 'subscribe',
-        sessionId: session.id
+        sessionId: customizationId
       }));
       setWs(socket);
     };
@@ -98,7 +99,7 @@ export default function ProductPage() {
       try {
         const data = JSON.parse(event.data);
         
-        if (data.type === 'ai_processing_complete' && data.sessionId === session.id) {
+        if (data.type === 'ai_processing_complete' && data.customizationId === customizationId) {
           setProcessedImage(data.imageUrl);
           setIsProcessing(false);
           setProcessingStatus("Customization complete!");
@@ -106,6 +107,15 @@ export default function ProductPage() {
           toast({
             title: "AI Customization Complete!",
             description: "Your personalized design is ready.",
+          });
+        } else if (data.type === 'ai_processing_error' && data.customizationId === customizationId) {
+          setIsProcessing(false);
+          setProcessingStatus("Processing failed");
+          
+          toast({
+            title: "Customization Failed",
+            description: "Please try again with a different image or prompt.",
+            variant: "destructive",
           });
         }
       } catch (error) {
@@ -126,26 +136,27 @@ export default function ProductPage() {
       socket.close();
       setWs(null);
     };
-  }, [session?.id, toast]);
+  }, [customizationId, toast]);
 
   const uploadMutation = useMutation({
     mutationFn: async ({ file, prompt }: { file: File; prompt: string }) => {
-      if (!session?.id) throw new Error("No session available");
+      if (!product) throw new Error("Product not found");
       
       const formData = new FormData();
       formData.append('image', file);
-      formData.append('sessionId', session.id.toString());
       formData.append('prompt', prompt);
+      formData.append('productId', product.id.toString());
 
-      const response = await fetch("/api/chat/upload", {
+      const response = await fetch("/api/product/customize", {
         method: "POST",
         body: formData,
       });
 
-      if (!response.ok) throw new Error("Upload failed");
+      if (!response.ok) throw new Error("Customization failed");
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      setCustomizationId(data.customizationId);
       setIsProcessing(true);
       setProcessingStatus("Processing your design with AI...");
       setProcessedImage(null);
@@ -157,7 +168,7 @@ export default function ProductPage() {
     },
     onError: (error: Error) => {
       toast({
-        title: "Upload failed",
+        title: "Customization failed",
         description: error.message,
         variant: "destructive",
       });
@@ -305,8 +316,15 @@ export default function ProductPage() {
                       setSelectedImage(null);
                       setImagePreview(null);
                       setCustomPrompt("");
+                      setCustomizationId(null);
+                      setIsProcessing(false);
+                      setProcessingStatus("");
                       if (fileInputRef.current) {
                         fileInputRef.current.value = '';
+                      }
+                      if (ws) {
+                        ws.close();
+                        setWs(null);
                       }
                     }}
                   >
