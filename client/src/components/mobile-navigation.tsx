@@ -4,8 +4,8 @@ import { Palette, Package, MessageCircle, Menu, User } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 interface MobileNavigationProps {
-  activeTab?: string;
-  onTabChange?: (tab: string) => void;
+  activeTab?: 'chat' | 'sessions' | 'profile';
+  onTabChange?: (tab: 'chat' | 'sessions' | 'profile') => void;
   showChatTabs?: boolean;
 }
 

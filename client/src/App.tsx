@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -14,6 +14,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 function Router() {
   const isMobile = useIsMobile();
+  const [location] = useLocation();
+  
+  // Check if we're on chat routes (which have their own mobile navigation)
+  const isChatRoute = location === "/" || location === "/chat";
   
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -28,7 +32,8 @@ function Router() {
           <Route component={NotFound} />
         </Switch>
       </div>
-
+      {/* Show global mobile navigation only for non-chat routes */}
+      {isMobile && !isChatRoute && <MobileNavigation />}
     </div>
   );
 }

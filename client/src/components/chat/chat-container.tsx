@@ -322,7 +322,7 @@ export default function ChatContainer({
             }`}
             onClick={() => {
               setCurrentSessionId(session.id);
-              setActiveTab('chat');
+              onTabChange?.('chat');
             }}
           >
             <div className="flex items-center justify-between">
@@ -599,78 +599,7 @@ export default function ChatContainer({
           </div>
         )}
 
-        {/* Mobile Bottom Navigation */}
-        {isMobile && (
-          <div className="glass-effect border-t border-gray-200/20 dark:border-gray-700/20 pb-safe">
-            <div className="relative flex items-center justify-around py-2">
-              {/* Tab Indicator */}
-              <div 
-                className={`absolute top-0 left-0 h-1 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full tab-indicator transition-transform duration-300 ${
-                  activeTab === 'chat' ? 'w-1/3 translate-x-0' : 
-                  activeTab === 'sessions' ? 'w-1/3 translate-x-full' : 
-                  'w-1/3 translate-x-[200%]'
-                }`}
-              />
-              
-              <Button
-                variant="ghost"
-                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-1 transition-all duration-300 ${
-                  activeTab === 'chat' 
-                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-                }`}
-                onClick={() => setActiveTab('chat')}
-              >
-                <div className={`transition-transform duration-200 ${activeTab === 'chat' ? 'scale-110' : ''}`}>
-                  <MessageCircle className="h-5 w-5" />
-                </div>
-                <span className={`text-xs font-medium transition-all duration-200 ${
-                  activeTab === 'chat' ? 'font-semibold' : ''
-                }`}>
-                  Chat
-                </span>
-              </Button>
 
-              <Button
-                variant="ghost"
-                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-1 transition-all duration-300 ${
-                  activeTab === 'sessions' 
-                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-                }`}
-                onClick={() => setActiveTab('sessions')}
-              >
-                <div className={`transition-transform duration-200 ${activeTab === 'sessions' ? 'scale-110' : ''}`}>
-                  <Menu className="h-5 w-5" />
-                </div>
-                <span className={`text-xs font-medium transition-all duration-200 ${
-                  activeTab === 'sessions' ? 'font-semibold' : ''
-                }`}>
-                  Sessions
-                </span>
-              </Button>
-              
-              <Button
-                variant="ghost"
-                className={`haptic-feedback flex-1 flex flex-col items-center py-3 space-y-1 rounded-2xl mx-1 transition-all duration-300 ${
-                  activeTab === 'profile' 
-                    ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/30 scale-105' 
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-                }`}
-                onClick={() => setActiveTab('profile')}
-              >
-                <div className={`transition-transform duration-200 ${activeTab === 'profile' ? 'scale-110' : ''}`}>
-                  <User className="h-5 w-5" />
-                </div>
-                <span className={`text-xs font-medium transition-all duration-200 ${
-                  activeTab === 'profile' ? 'font-semibold' : ''
-                }`}>
-                  Profile
-                </span>
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -11,15 +11,19 @@ export default function Chat() {
     document.title = "DreamBeesArt - AI Image Editor";
   }, []);
 
+  const handleTabChange = (tab: 'chat' | 'sessions' | 'profile') => {
+    setActiveTab(tab);
+  };
+
   return (
     <>
       <div className="h-screen max-h-screen overflow-hidden bg-white dark:bg-gray-800">
-        <ChatContainer activeTab={activeTab} onTabChange={setActiveTab} />
+        <ChatContainer activeTab={activeTab} onTabChange={handleTabChange} />
       </div>
       {isMobile && (
         <MobileNavigation 
           activeTab={activeTab} 
-          onTabChange={setActiveTab} 
+          onTabChange={handleTabChange} 
           showChatTabs={true} 
         />
       )}
