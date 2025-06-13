@@ -376,84 +376,71 @@ export default function ProductPage() {
           )}
         </div>
 
-        {/* Style Transformation Buttons - Only show when image is uploaded */}
+        {/* Image Merging Options - Only show when image is uploaded */}
         {selectedImage && !isProcessing && !processedImage && (
           <div className="mt-8 space-y-6">
             <div className="text-center">
-              <h3 className="text-xl font-semibold mb-2">Choose Your Style</h3>
-              <p className="text-gray-600 dark:text-gray-400">Apply instant AI transformations to your design</p>
+              <h3 className="text-xl font-semibold mb-2">Merge Your Design</h3>
+              <p className="text-gray-600 dark:text-gray-400">AI will intelligently combine your design with this product</p>
             </div>
             
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Button
                 variant="outline"
                 size="lg"
                 className="h-20 flex-col"
                 onClick={() => {
-                  setCustomPrompt("Transform into a vibrant watercolor painting with soft brush strokes and flowing colors");
-                  handleCustomizeClick();
-                }}
-              >
-                <Palette className="h-6 w-6 mb-2" />
-                <span>Watercolor</span>
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-20 flex-col"
-                onClick={() => {
-                  setCustomPrompt("Convert to anime/manga style with bold outlines, cel shading, and vibrant colors");
-                  handleCustomizeClick();
-                }}
-              >
-                <Sparkles className="h-6 w-6 mb-2" />
-                <span>Anime Style</span>
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-20 flex-col"
-                onClick={() => {
-                  setCustomPrompt("Create a vintage retro aesthetic with warm tones, film grain, and nostalgic feeling");
-                  handleCustomizeClick();
-                }}
-              >
-                <ImageIcon className="h-6 w-6 mb-2" />
-                <span>Vintage</span>
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-20 flex-col"
-                onClick={() => {
-                  setCustomPrompt("Transform into cyberpunk style with neon colors, futuristic elements, and dark atmosphere");
+                  setCustomPrompt(`Place my uploaded design centered on this ${product.name} in a natural, professional way`);
                   handleCustomizeClick();
                 }}
               >
                 <Wand2 className="h-6 w-6 mb-2" />
-                <span>Cyberpunk</span>
+                <span>Center Design</span>
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-20 flex-col"
+                onClick={() => {
+                  setCustomPrompt(`Seamlessly blend my design with this ${product.name} as if it was originally printed on the product`);
+                  handleCustomizeClick();
+                }}
+              >
+                <Sparkles className="h-6 w-6 mb-2" />
+                <span>Seamless Blend</span>
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-20 flex-col"
+                onClick={() => {
+                  setCustomPrompt(`Create a repeating pattern using my design across this ${product.name}`);
+                  handleCustomizeClick();
+                }}
+              >
+                <Palette className="h-6 w-6 mb-2" />
+                <span>Pattern Design</span>
               </Button>
             </div>
             
-            {/* Custom Prompt Option */}
+            {/* Custom Merging Instructions */}
             <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6">
-              <h4 className="font-medium mb-3">Custom Transformation</h4>
+              <h4 className="font-medium mb-3">Custom Merging Instructions</h4>
               <div className="flex gap-3">
                 <input
                   type="text"
                   value={customPrompt}
                   onChange={(e) => setCustomPrompt(e.target.value)}
-                  placeholder="Describe your custom transformation..."
+                  placeholder={`How should your design be merged with this ${product.name}?`}
                   className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                 />
                 <Button
                   onClick={handleCustomizeClick}
                   disabled={!customPrompt.trim()}
                 >
-                  Transform
+                  Merge
                 </Button>
               </div>
             </div>

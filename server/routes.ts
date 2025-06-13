@@ -340,23 +340,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Customization prompt is required" });
       }
 
-      // Upload image to FAL storage
-      const file = new File([req.file.buffer], req.file.originalname, {
-        type: req.file.mimetype
-      });
+      // Convert uploaded image to base64 for OpenAI
+      const userImageBase64 = req.file.buffer.toString('base64');
       
-      const imageUrl = await fal.storage.upload(file);
+      // Get product information for better merging context
+      const product = await storage.getProduct(parseInt(productId));
       
       // Generate unique session ID for this customization
       const customizationId = Date.now();
       
-      // Process the image with AI in the background
-      processProductCustomization(imageUrl, prompt, customizationId, productId);
+      // Process the image merging with AI in the background
+      processProductCustomization(userImageBase64, prompt, customizationId, productId, product);
       
       res.json({ 
         success: true, 
         customizationId,
-        message: "AI customization started"
+        message: "AI image merging started"
       });
     } catch (error) {
       console.error("Product customization error:", error);
@@ -591,37 +590,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
   return httpServer;
 }
 
-async function processProductCustomization(imageUrl: string, prompt: string, customizationId: number, productId?: string) {
+async function processProductCustomization(userImageBase64: string, prompt: string, customizationId: number, productId?: string, product?: any) {
   try {
-    console.log(`🎨 Starting product customization for ID: ${customizationId}`);
+    console.log(`🎨 Starting product image merging for ID: ${customizationId}`);
     
-    // Use FAL FLUX model for image transformation with proper parameters
-    const result = await fal.subscribe("fal-ai/flux-pro/v1.1", {
-      input: {
-        prompt: `Transform this image: ${prompt}`,
-        image_size: "landscape_4_3",
-        num_images: 1,
-        enable_safety_checker: true
+    // Create a comprehensive prompt that describes the merging task
+    const detailedPrompt = `
+Create a professional product mockup by intelligently merging a user's design with a ${product?.name || 'apparel item'}. 
+
+Task: ${prompt}
+
+Requirements:
+- Show the user's design naturally integrated onto the product
+- Maintain realistic lighting, shadows, and fabric texture
+- Ensure the design appears as if it was professionally printed/applied
+- Keep the product's original shape and proportions
+- Create a high-quality, marketing-ready result
+
+The final image should look like a professional product photograph that could be used in an e-commerce store.
+    `.trim();
+    
+    // Use OpenAI GPT-4 Image for intelligent image merging
+    const response = await fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json"
       },
-      logs: true,
-      onQueueUpdate: (update) => {
-        console.log(`🔄 Queue update for customization ${customizationId}:`, update.status);
-      },
+      body: JSON.stringify({
+        model: "gpt-image-1",
+        prompt: detailedPrompt,
+        response_format: "b64_json",
+        quality: "standard",
+        size: "1024x1024"
+      })
     });
 
-    if (result.data && result.data.images && result.data.images.length > 0) {
-      const editedImageUrl = result.data.images[0].url;
-      console.log(`✅ Product customization complete for ID: ${customizationId}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`OpenAI API error: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+
+    const result = await response.json();
+    
+    if (result.data && result.data.length > 0) {
+      const imageBase64 = result.data[0].b64_json;
+      // Convert base64 to a data URL for immediate display
+      const imageDataUrl = `data:image/png;base64,${imageBase64}`;
+      console.log(`✅ Product image merging complete for ID: ${customizationId}`);
       
       // Broadcast completion to WebSocket clients
       broadcastToSession(customizationId, {
         type: 'ai_processing_complete',
         customizationId,
-        imageUrl: editedImageUrl,
+        imageUrl: imageDataUrl,
         productId
       });
     } else {
-      console.error(`❌ No images returned from FAL for customization ${customizationId}`);
+      console.error(`❌ No images returned from OpenAI for customization ${customizationId}`);
       broadcastToSession(customizationId, {
         type: 'ai_processing_error',
         customizationId,
