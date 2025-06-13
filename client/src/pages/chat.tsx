@@ -17,10 +17,10 @@ export default function Chat() {
 
   return (
     <>
-      <div className={`overflow-hidden bg-white dark:bg-gray-800 ${
+      <div className={`overflow-hidden ${
         isMobile 
-          ? 'h-[calc(100vh-5rem)]' // Subtract only mobile nav (5rem) height
-          : 'h-[calc(100vh-4rem)]' // Subtract only header height on desktop
+          ? 'h-[calc(100vh-5rem)] bg-white dark:bg-gray-900' // Full screen minus mobile nav
+          : 'h-[calc(100vh-4rem)] bg-white dark:bg-gray-800' // Desktop with header
       }`}>
         <ChatContainer activeTab={activeTab} onTabChange={handleTabChange} />
       </div>

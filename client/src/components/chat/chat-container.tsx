@@ -459,7 +459,9 @@ export default function ChatContainer({
   );
 
   return (
-    <div className="flex h-screen max-h-screen overflow-hidden bg-white dark:bg-gray-800">
+    <div className={`flex h-full max-h-full overflow-hidden ${
+      isMobile ? 'bg-white dark:bg-gray-900' : 'bg-white dark:bg-gray-800'
+    }`}>
       {/* Desktop Sidebar */}
       {!isMobile && (
         <Sidebar 
@@ -477,8 +479,10 @@ export default function ChatContainer({
       <div className="flex-1 flex flex-col relative">
         {/* Mobile Header */}
         {isMobile && (
-          <div className="glass-effect sticky top-0 z-50 slide-up">
-            <div className="flex items-center justify-between p-4">
+          <div className="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 sticky top-0 z-50">
+            <div className={`flex items-center justify-between ${
+              isMobile ? 'px-4 py-3' : 'p-4'
+            }`}>
               <div className="flex items-center space-x-3">
                 <div className="flux-gradient w-8 h-8 rounded-full flex items-center justify-center neural-pulse">
                   <Sparkles className="h-4 w-4 text-white" />
@@ -549,7 +553,7 @@ export default function ChatContainer({
           ) : (
             <>
               {activeTab === 'chat' && (
-                <div className="max-w-3xl mx-auto px-3 py-4">
+                <div className="px-0">
                   {messagesLoading ? (
                     <div className="flex items-center justify-center h-96">
                       <div className="text-center scale-in">
@@ -564,7 +568,7 @@ export default function ChatContainer({
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-6">
+                    <div className="space-y-3 px-3 py-2">
                       {allMessages.map((message, index) => (
                         <div 
                           key={message.id} 
