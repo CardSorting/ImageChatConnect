@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 export default function Navigation() {
   const [location] = useLocation();
   const isMobile = useIsMobile();
-  const { user } = useAuth();
+  const { user } = useAuth() as { user: { firstName?: string; email?: string } | null };
 
   const isActive = (path: string) => {
     if (path === "/" && (location === "/" || location === "/chat")) return true;
@@ -68,7 +68,7 @@ export default function Navigation() {
               {user && (
                 <>
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {user.firstName || user.email}
+                    {user.firstName || user.email || 'User'}
                   </span>
                   <Button
                     variant="ghost"

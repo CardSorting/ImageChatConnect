@@ -1,7 +1,8 @@
 import { useAuth } from "@/hooks/useAuth";
-import { Button } from "@/components/ui/button";
-import { LogOut, User } from "lucide-react";
+import { useState, useEffect } from "react";
 import ChatContainer from "@/components/chat/chat-container";
+import MobileNavigation from "@/components/mobile-navigation";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface AuthUser {
   id: string;
@@ -13,14 +14,37 @@ interface AuthUser {
 
 export default function Home() {
   const { user } = useAuth() as { user: AuthUser | null };
+  const [activeTab, setActiveTab] = useState<'chat' | 'sessions' | 'profile'>('chat');
+  const isMobile = useIsMobile();
+
+  useEffect(() => {
+    document.title = "DreamBeesArt - AI Art Studio";
+  }, []);
+
+  const handleTabChange = (tab: 'chat' | 'sessions' | 'profile') => {
+    setActiveTab(tab);
+  };
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
   };
 
   return (
-    <div className="h-screen">
-      <ChatContainer />
-    </div>
+    <>
+      <div className={`overflow-hidden ${
+        isMobile 
+          ? 'h-[calc(100vh-5rem)] bg-white dark:bg-gray-900' // Full screen minus mobile nav
+          : 'h-screen bg-white dark:bg-gray-800' // Desktop full screen
+      }`}>
+        <ChatContainer activeTab={activeTab} onTabChange={handleTabChange} />
+      </div>
+      {isMobile && (
+        <MobileNavigation 
+          activeTab={activeTab} 
+          onTabChange={handleTabChange} 
+          showChatTabs={true} 
+        />
+      )}
+    </>
   );
 }
