@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ChevronRight, Upload, Sparkles, Image as ImageIcon, Palette, Wand2, MessageCircle } from "lucide-react";
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import ImagePreview from "@/components/chat/image-preview";
@@ -37,6 +37,9 @@ export default function ProductPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [customPrompt, setCustomPrompt] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [processingStatus, setProcessingStatus] = useState<string>("");
+  const [ws, setWs] = useState<WebSocket | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -74,6 +77,57 @@ export default function ProductPage() {
     return allCategories?.find(c => c.path === `Catalog/${mainCategoryName}`);
   })();
 
+  // WebSocket connection for real-time updates
+  useEffect(() => {
+    if (!session?.id) return;
+
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const socket = new WebSocket(wsUrl);
+
+    socket.onopen = () => {
+      console.log("WebSocket connected for product customization");
+      socket.send(JSON.stringify({
+        type: 'subscribe',
+        sessionId: session.id
+      }));
+      setWs(socket);
+    };
+
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        
+        if (data.type === 'ai_processing_complete' && data.sessionId === session.id) {
+          setProcessedImage(data.imageUrl);
+          setIsProcessing(false);
+          setProcessingStatus("Customization complete!");
+          
+          toast({
+            title: "AI Customization Complete!",
+            description: "Your personalized design is ready.",
+          });
+        }
+      } catch (error) {
+        console.error("WebSocket message error:", error);
+      }
+    };
+
+    socket.onclose = () => {
+      console.log("WebSocket disconnected");
+      setWs(null);
+    };
+
+    socket.onerror = (error) => {
+      console.error("WebSocket error:", error);
+    };
+
+    return () => {
+      socket.close();
+      setWs(null);
+    };
+  }, [session?.id, toast]);
+
   const uploadMutation = useMutation({
     mutationFn: async ({ file, prompt }: { file: File; prompt: string }) => {
       if (!session?.id) throw new Error("No session available");
@@ -92,20 +146,14 @@ export default function ProductPage() {
       return response.json();
     },
     onSuccess: () => {
-      toast({
-        title: "Upload successful!",
-        description: "Your image is being processed with AI magic...",
-      });
       setIsProcessing(true);
+      setProcessingStatus("Processing your design with AI...");
+      setProcessedImage(null);
       
-      // Invalidate chat messages cache to force refresh
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
-      
-      // Redirect to chat to see the result
-      setTimeout(() => {
-        setLocation("/chat");
-      }, 1500);
+      toast({
+        title: "Processing Started",
+        description: "AI is customizing your design. Please wait...",
+      });
     },
     onError: (error: Error) => {
       toast({
@@ -114,6 +162,7 @@ export default function ProductPage() {
         variant: "destructive",
       });
       setIsProcessing(false);
+      setProcessingStatus("");
     },
   });
 
@@ -210,24 +259,104 @@ export default function ProductPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
         {/* Product Preview & Upload Area */}
         <div className="space-y-6">
-          {/* Base Product Display */}
-          <Card className="overflow-hidden">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <Palette className="h-5 w-5 text-primary" />
-                <h3 className="text-lg font-semibold">Base Product</h3>
-              </div>
-              <img
-                src={product.image}
-                alt={product.name}
-                className="w-full h-auto object-cover rounded-lg mb-4"
-                loading="lazy"
-              />
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                This is your canvas - upload your design to see how it looks on this {product.name.toLowerCase()}
-              </p>
-            </CardContent>
-          </Card>
+          {/* AI Customization Results */}
+          {processedImage ? (
+            <Card className="overflow-hidden border-2 border-green-200 dark:border-green-800">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                    <Sparkles className="h-4 w-4 text-white" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-green-700 dark:text-green-300">Your AI-Customized Design</h3>
+                </div>
+                <div className="relative">
+                  <img
+                    src={processedImage}
+                    alt="AI Customized Design"
+                    className="w-full h-auto object-cover rounded-lg mb-4 shadow-lg"
+                    loading="lazy"
+                  />
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-green-500 text-white">
+                      <Wand2 className="h-3 w-3 mr-1" />
+                      AI Enhanced
+                    </Badge>
+                  </div>
+                </div>
+                <div className="flex gap-3 mt-4">
+                  <Button 
+                    onClick={() => {
+                      const link = document.createElement('a');
+                      link.href = processedImage;
+                      link.download = `customized-${product.name.toLowerCase().replace(/\s+/g, '-')}.jpg`;
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                    }}
+                    className="flex-1"
+                  >
+                    <ArrowLeft className="h-4 w-4 mr-2" />
+                    Download Design
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => {
+                      setProcessedImage(null);
+                      setSelectedImage(null);
+                      setImagePreview(null);
+                      setCustomPrompt("");
+                      if (fileInputRef.current) {
+                        fileInputRef.current.value = '';
+                      }
+                    }}
+                  >
+                    Create New
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : isProcessing ? (
+            <Card className="overflow-hidden border-2 border-blue-200 dark:border-blue-800">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center animate-pulse">
+                    <Wand2 className="h-4 w-4 text-white" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-blue-700 dark:text-blue-300">AI Processing</h3>
+                </div>
+                <div className="space-y-4">
+                  <div className="h-64 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent mx-auto mb-4"></div>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">{processingStatus}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
+                    <div className="animate-pulse w-2 h-2 bg-blue-500 rounded-full"></div>
+                    AI is transforming your design with advanced neural networks
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="overflow-hidden">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <Palette className="h-5 w-5 text-primary" />
+                  <h3 className="text-lg font-semibold">Base Product</h3>
+                </div>
+                <img
+                  src={product.image}
+                  alt={product.name}
+                  className="w-full h-auto object-cover rounded-lg mb-4"
+                  loading="lazy"
+                />
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Upload your design below to see AI customization in action
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Image Upload Area */}
           <Card className="overflow-hidden border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-primary transition-colors">
@@ -406,31 +535,76 @@ export default function ProductPage() {
             </CardContent>
           </Card>
 
-          {/* AI Features */}
+          {/* Quick Customization Presets */}
           <Card>
             <CardContent className="p-6">
               <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white flex items-center gap-2">
-                <Palette className="h-5 w-5 text-primary" />
-                AI Capabilities
+                <Wand2 className="h-5 w-5 text-primary" />
+                Quick AI Styles
               </h3>
-              <div className="grid grid-cols-1 gap-3 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full"></div>
-                  <span className="text-gray-600 dark:text-gray-300">Style transformation & artistic effects</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 bg-blue-500 rounded-full"></div>
-                  <span className="text-gray-600 dark:text-gray-300">Color palette modification</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 bg-purple-500 rounded-full"></div>
-                  <span className="text-gray-600 dark:text-gray-300">Background replacement & enhancement</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 bg-pink-500 rounded-full"></div>
-                  <span className="text-gray-600 dark:text-gray-300">Creative element addition</span>
-                </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-auto p-3 text-left"
+                  onClick={() => setCustomPrompt("Transform into a vibrant watercolor painting with soft brush strokes and flowing colors")}
+                  disabled={!selectedImage || isProcessing}
+                >
+                  <div>
+                    <div className="font-medium text-sm">Watercolor Art</div>
+                    <div className="text-xs text-gray-500">Soft & artistic</div>
+                  </div>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-auto p-3 text-left"
+                  onClick={() => setCustomPrompt("Convert to anime/manga style with bold outlines, cel shading, and vibrant colors")}
+                  disabled={!selectedImage || isProcessing}
+                >
+                  <div>
+                    <div className="font-medium text-sm">Anime Style</div>
+                    <div className="text-xs text-gray-500">Bold & colorful</div>
+                  </div>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-auto p-3 text-left"
+                  onClick={() => setCustomPrompt("Create a vintage retro aesthetic with warm tones, film grain, and nostalgic feeling")}
+                  disabled={!selectedImage || isProcessing}
+                >
+                  <div>
+                    <div className="font-medium text-sm">Vintage Retro</div>
+                    <div className="text-xs text-gray-500">Nostalgic vibe</div>
+                  </div>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-auto p-3 text-left"
+                  onClick={() => setCustomPrompt("Transform into cyberpunk style with neon colors, futuristic elements, and dark atmosphere")}
+                  disabled={!selectedImage || isProcessing}
+                >
+                  <div>
+                    <div className="font-medium text-sm">Cyberpunk</div>
+                    <div className="text-xs text-gray-500">Neon futuristic</div>
+                  </div>
+                </Button>
               </div>
+              
+              {selectedImage && !isProcessing && (
+                <div className="mt-4 pt-4 border-t">
+                  <Button
+                    onClick={handleCustomizeClick}
+                    disabled={!customPrompt.trim()}
+                    className="w-full bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600"
+                  >
+                    <Wand2 className="h-4 w-4 mr-2" />
+                    Apply AI Customization
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

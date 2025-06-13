@@ -327,6 +327,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Direct product customization endpoint (bypasses chat)
+  app.post("/api/product/customize", uploadRateLimit.middleware(), upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No image file provided" });
+      }
+
+      const { prompt, productId } = req.body;
+      
+      if (!prompt) {
+        return res.status(400).json({ error: "Customization prompt is required" });
+      }
+
+      // Upload image to FAL storage
+      const file = new File([req.file.buffer], req.file.originalname, {
+        type: req.file.mimetype
+      });
+      
+      const imageUrl = await fal.storage.upload(file);
+      
+      // Generate unique session ID for this customization
+      const customizationId = Date.now();
+      
+      // Process the image with AI in the background
+      processProductCustomization(imageUrl, prompt, customizationId, productId);
+      
+      res.json({ 
+        success: true, 
+        customizationId,
+        message: "AI customization started"
+      });
+    } catch (error) {
+      console.error("Product customization error:", error);
+      res.status(500).json({ error: "Failed to start customization" });
+    }
+  });
+
   // Upload image and create message
   app.post("/api/chat/upload", upload.single('image'), async (req, res) => {
     try {
