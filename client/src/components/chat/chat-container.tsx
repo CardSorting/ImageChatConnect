@@ -58,6 +58,15 @@ export default function ChatContainer() {
   // Use current session ID or fallback to session from default endpoint
   const activeSessionId = currentSessionId || session?.id;
 
+  // Auto-switch to newest session when sessions change (e.g., from product customization)
+  useEffect(() => {
+    if (sessions.length > 0 && !currentSessionId) {
+      // If we don't have a current session selected, use the most recent one
+      const mostRecentSession = sessions[0]; // Sessions are ordered by createdAt desc
+      setCurrentSessionId(mostRecentSession.id);
+    }
+  }, [sessions, currentSessionId]);
+
   // Get messages with session ID
   const { data: messages = [], isLoading: messagesLoading, refetch: refetchMessages } = useQuery<Message[]>({
     queryKey: ["/api/chat/messages", activeSessionId],
@@ -97,10 +106,27 @@ export default function ChatContainer() {
       try {
         const data = JSON.parse(event.data);
         
-        if (data.type === 'ai_processing_complete' && data.sessionId === activeSessionId) {
-          console.log("AI processing complete, refreshing messages");
-          // Invalidate and refetch messages when AI processing completes
-          queryClient.invalidateQueries({ queryKey: ["/api/chat/messages", activeSessionId] });
+        if (data.type === 'ai_processing_complete') {
+          console.log("AI processing complete for session", data.sessionId);
+          
+          // If it's for the current session, refresh messages
+          if (data.sessionId === activeSessionId) {
+            console.log("Refreshing messages for current session");
+            queryClient.invalidateQueries({ queryKey: ["/api/chat/messages", activeSessionId] });
+          } else {
+            // If it's for a different session, switch to that session automatically
+            console.log("Switching to session with completed processing:", data.sessionId);
+            setCurrentSessionId(data.sessionId);
+            // Also refresh sessions list to ensure it's up to date
+            queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
+            queryClient.invalidateQueries({ queryKey: ["/api/chat/messages", data.sessionId] });
+            
+            // Show notification about the automatic switch
+            toast({
+              title: "AI Processing Complete!",
+              description: "Switched to show your completed customization.",
+            });
+          }
         }
       } catch (error) {
         console.error("WebSocket message error:", error);
