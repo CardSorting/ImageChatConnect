@@ -1,0 +1,295 @@
+WebSocket connection to 'wss://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/?token=3Oiugw1CIdxc' failed: 
+setupWebSocket @ client:536Understand this error
+client:536 Uncaught (in promise) SyntaxError: Failed to construct 'WebSocket': The URL 'wss://localhost:undefined/?token=3Oiugw1CIdxc' is invalid.
+    at setupWebSocket (client:536:19)
+    at fallback (client:509:16)
+    at WebSocket.<anonymous> (client:555:7)Understand this error
+chunk-RPCDYKBN.js?v=de5fa382:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+chat-container.tsx:83 WebSocket connected
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+4:1 
+            
+            
+           Failed to load resource: the server responded with a status of 429 (Too Many Requests)Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
+queryClient.ts:19 
+            
+            
+           GET https://5b085e60-eea2-4059-a18d-f882a22e5ec1-00-fxi8k49wmtsw.picard.replit.dev/api/chat/messages/4 429 (Too Many Requests)
+apiRequest @ queryClient.ts:19
+queryFn @ chat-container.tsx:66
+fetchFn @ @tanstack_react-query.js?v=de5fa382:840
+run @ @tanstack_react-query.js?v=de5fa382:494
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=de5fa382:515
+Promise.catch
+run @ @tanstack_react-query.js?v=de5fa382:498
+start @ @tanstack_react-query.js?v=de5fa382:536
+fetch @ @tanstack_react-query.js?v=de5fa382:926
+executeFetch_fn @ @tanstack_react-query.js?v=de5fa382:2211
+fetch @ @tanstack_react-query.js?v=de5fa382:2011
+refetch @ @tanstack_react-query.js?v=de5fa382:2001
+(anonymous) @ chat-container.tsx:201Understand this error
