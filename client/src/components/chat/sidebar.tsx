@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { X, MessageCircle, Sparkles, User, Settings } from "lucide-react";
+import { X, MessageCircle, User } from "lucide-react";
 
 interface ChatSession {
   id: number;
@@ -22,19 +22,8 @@ interface SidebarProps {
 export default function Sidebar({ sessions, currentSessionId, onSelectSession, onNewChat, onDeleteSession, isOpen, onClose }: SidebarProps) {
   const SidebarContent = () => (
     <div className="h-full flex flex-col text-white">
-      {/* Header */}
+      {/* Header - Minimal */}
       <div className="p-4 border-b border-gray-700">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="flux-gradient w-7 h-7 rounded flex items-center justify-center">
-              <Sparkles className="h-4 w-4 text-white" />
-            </div>
-            <h1 className="font-semibold text-white">DreamBeesArt</h1>
-          </div>
-          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white hover:bg-gray-800">
-            <Settings className="h-4 w-4" />
-          </Button>
-        </div>
       </div>
       
       {/* New Chat Button */}
