@@ -620,8 +620,6 @@ The final image should look like a professional product photograph that could be
       body: JSON.stringify({
         model: "gpt-image-1",
         prompt: detailedPrompt,
-        response_format: "b64_json",
-        quality: "standard",
         size: "1024x1024"
       })
     });
@@ -634,16 +632,14 @@ The final image should look like a professional product photograph that could be
     const result = await response.json();
     
     if (result.data && result.data.length > 0) {
-      const imageBase64 = result.data[0].b64_json;
-      // Convert base64 to a data URL for immediate display
-      const imageDataUrl = `data:image/png;base64,${imageBase64}`;
+      const imageUrl = result.data[0].url;
       console.log(`✅ Product image merging complete for ID: ${customizationId}`);
       
       // Broadcast completion to WebSocket clients
       broadcastToSession(customizationId, {
         type: 'ai_processing_complete',
         customizationId,
-        imageUrl: imageDataUrl,
+        imageUrl: imageUrl,
         productId
       });
     } else {
