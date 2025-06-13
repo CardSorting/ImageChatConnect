@@ -43,11 +43,24 @@ export default function ChatContainer({
   onTabChange 
 }: ChatContainerProps = {}) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
+  // Initialize session ID from localStorage for persistence across refreshes
+  const [currentSessionId, setCurrentSessionId] = useState<number | null>(() => {
+    const saved = localStorage.getItem('currentSessionId');
+    return saved ? parseInt(saved) : null;
+  });
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const isMobile = useIsMobile();
+
+  // Save current session ID to localStorage whenever it changes
+  useEffect(() => {
+    if (currentSessionId) {
+      localStorage.setItem('currentSessionId', currentSessionId.toString());
+    } else {
+      localStorage.removeItem('currentSessionId');
+    }
+  }, [currentSessionId]);
 
   // Get all sessions
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery<ChatSession[]>({
@@ -67,10 +80,36 @@ export default function ChatContainer({
 
   // Auto-switch to newest session when sessions change (e.g., from product customization)
   useEffect(() => {
-    if (sessions.length > 0 && !currentSessionId) {
-      // If we don't have a current session selected, use the most recent one
+    if (sessions.length > 0) {
       const mostRecentSession = sessions[0]; // Sessions are ordered by createdAt desc
-      setCurrentSessionId(mostRecentSession.id);
+      
+      // If we don't have a current session selected, use the most recent one
+      if (!currentSessionId) {
+        console.log(`Setting initial session: ${mostRecentSession.id}`);
+        setCurrentSessionId(mostRecentSession.id);
+        return;
+      }
+      
+      // Check if our current session still exists in the sessions list
+      const currentSessionExists = sessions.find(s => s.id === currentSessionId);
+      if (!currentSessionExists) {
+        console.log(`Current session ${currentSessionId} no longer exists, switching to: ${mostRecentSession.id}`);
+        setCurrentSessionId(mostRecentSession.id);
+        return;
+      }
+      
+      // Check for newer sessions only if we're in a product customization flow
+      // (determined by checking if there's a much newer session within the last minute)
+      const currentSession = sessions.find(s => s.id === currentSessionId);
+      if (currentSession && mostRecentSession.id !== currentSessionId) {
+        const timeDiff = new Date(mostRecentSession.createdAt).getTime() - new Date(currentSession.createdAt).getTime();
+        const oneMinute = 60 * 1000;
+        
+        if (timeDiff > 0 && timeDiff < oneMinute) {
+          console.log(`Switching to new session from product customization: ${mostRecentSession.id}`);
+          setCurrentSessionId(mostRecentSession.id);
+        }
+      }
     }
   }, [sessions, currentSessionId]);
 
@@ -240,22 +279,26 @@ export default function ChatContainer({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Poll for message updates every 10 seconds when there are processing messages (reduced frequency)
+  // Poll for message updates only when there are processing messages and we're the active session
   useEffect(() => {
-    if (!Array.isArray(messages) || messages.length === 0) return;
+    if (!Array.isArray(messages) || messages.length === 0 || !activeSessionId) return;
     
     const hasProcessingMessages = messages.some(
       (msg) => msg.type === "processing" || msg.image?.status === "processing"
     );
 
     if (hasProcessingMessages) {
+      // Only poll if this is the current active session to avoid conflicts
       const interval = setInterval(() => {
-        refetchMessages();
-      }, 10000); // Increased from 2 seconds to 10 seconds to avoid rate limiting
+        // Double-check we're still the active session before polling
+        if (activeSessionId === currentSessionId) {
+          refetchMessages();
+        }
+      }, 15000); // Increased to 15 seconds to reduce server load
 
       return () => clearInterval(interval);
     }
-  }, [messages, refetchMessages]);
+  }, [messages, refetchMessages, activeSessionId, currentSessionId]);
 
   const handleDeleteSession = (sessionId: number) => {
     deleteSessionMutation.mutate(sessionId);
