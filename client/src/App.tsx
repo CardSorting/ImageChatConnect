@@ -41,26 +41,37 @@ function Router() {
   
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Show navigation on desktop for all routes */}
+      {!isMobile && <Navigation />}
+      
       <Switch>
-        <Route path="/" component={Home} />
-        <Route path="/chat" component={Home} />
+        <Route path="/">
+          <div className={!isMobile ? "pt-16" : ""}>
+            <Home />
+          </div>
+        </Route>
+        <Route path="/chat">
+          <div className={!isMobile ? "pt-16" : ""}>
+            <Home />
+          </div>
+        </Route>
         <Route path="/catalog">
-          <Navigation />
-          <div className={isMobile ? "pb-20" : ""}>
+          {isMobile && <Navigation />}
+          <div className={isMobile ? "pb-20" : !isMobile ? "pt-16" : ""}>
             <Catalog />
           </div>
           {isMobile && <MobileNavigation />}
         </Route>
         <Route path="/catalog/:slug">
-          <Navigation />
-          <div className={isMobile ? "pb-20" : ""}>
+          {isMobile && <Navigation />}
+          <div className={isMobile ? "pb-20" : !isMobile ? "pt-16" : ""}>
             <CategoryPage />
           </div>
           {isMobile && <MobileNavigation />}
         </Route>
         <Route path="/products/:slug">
-          <Navigation />
-          <div className={isMobile ? "pb-20" : ""}>
+          {isMobile && <Navigation />}
+          <div className={isMobile ? "pb-20" : !isMobile ? "pt-16" : ""}>
             <ProductPage />
           </div>
           {isMobile && <MobileNavigation />}
