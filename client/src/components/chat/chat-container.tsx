@@ -134,6 +134,20 @@ export default function ChatContainer({
               description: "Switched to show your completed customization.",
             });
           }
+        } else if (data.type === 'new_session_created') {
+          console.log("New session created:", data.sessionId);
+          
+          // Refresh sessions list to show the new session
+          queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
+          
+          // Switch to the new session automatically
+          setCurrentSessionId(data.sessionId);
+          
+          // Show notification
+          toast({
+            title: "New Chat Created",
+            description: data.session?.title || "Ready for your next creation!",
+          });
         }
       } catch (error) {
         console.error("WebSocket message error:", error);

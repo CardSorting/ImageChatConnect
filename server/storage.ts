@@ -104,10 +104,21 @@ export class DatabaseStorage implements IStorage {
       .insert(chatSessions)
       .values(insertSession)
       .returning();
+    
+    // Invalidate user sessions cache when a new session is created
+    if (insertSession.userId) {
+      cacheManager.invalidateUserCache(insertSession.userId);
+      CacheService.delete(CACHE_KEYS.USER_SESSION(insertSession.userId));
+    }
+    
     return session;
   }
 
   async deleteChatSession(id: number): Promise<void> {
+    // Get the session first to know which user's cache to invalidate
+    const session = await db.select().from(chatSessions).where(eq(chatSessions.id, id)).limit(1);
+    const userId = session[0]?.userId;
+    
     // Get all messages for this session to delete associated images
     const sessionMessages = await db.select().from(messages).where(eq(messages.sessionId, id));
     
@@ -121,6 +132,12 @@ export class DatabaseStorage implements IStorage {
     
     // Delete session
     await db.delete(chatSessions).where(eq(chatSessions.id, id));
+    
+    // Invalidate user sessions cache
+    if (userId) {
+      cacheManager.invalidateUserCache(userId);
+      CacheService.delete(CACHE_KEYS.USER_SESSION(userId));
+    }
   }
 
   async getMessage(id: number): Promise<Message | undefined> {

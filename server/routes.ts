@@ -129,6 +129,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: userId,
           title: "DreamBeesArt Studio"
         });
+        
+        // Broadcast new session creation
+        broadcastToSession(session.id, {
+          type: 'new_session_created',
+          sessionId: session.id,
+          session: session
+        });
       } else {
         // Return the most recent session
         session = sessions[0];
@@ -186,6 +193,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const newSession = await storage.createChatSession({
         userId: userId,
         title: sessionNames[sessionCount % sessionNames.length]
+      });
+      
+      // Broadcast new session creation to all connected clients for this user
+      broadcastToSession(newSession.id, {
+        type: 'new_session_created',
+        sessionId: newSession.id,
+        session: newSession
       });
       
       res.json(newSession);
