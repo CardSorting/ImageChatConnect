@@ -1,18 +1,24 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Palette, Package, Sparkles } from "lucide-react";
+import { Palette, Package, Sparkles, LogOut } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Navigation() {
   const [location] = useLocation();
   const isMobile = useIsMobile();
+  const { user } = useAuth();
 
   const isActive = (path: string) => {
     if (path === "/" && (location === "/" || location === "/chat")) return true;
     if (path === "/catalog" && location.startsWith("/catalog")) return true;
     if (path === "/products" && location.startsWith("/products")) return true;
     return location === path;
+  };
+
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
   };
 
   return (
@@ -55,6 +61,26 @@ export default function Navigation() {
                   <span>Catalog</span>
                 </Button>
               </Link>
+            </div>
+
+            {/* User Actions */}
+            <div className="flex items-center space-x-4">
+              {user && (
+                <>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    {user.firstName || user.email}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleLogout}
+                    className="flex items-center space-x-2"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span>Logout</span>
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>

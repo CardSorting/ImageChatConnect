@@ -5,7 +5,8 @@ import Sidebar from "./sidebar";
 import MessageBubble from "./message-bubble";
 import ChatInput from "./chat-input";
 import { Button } from "@/components/ui/button";
-import { Menu, Settings, Trash2, MessageCircle, Sparkles, User } from "lucide-react";
+import { Menu, Settings, Trash2, MessageCircle, Sparkles, User, Package } from "lucide-react";
+import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -551,6 +552,15 @@ export default function ChatContainer({
               </div>
               {activeTab === 'chat' && (
                 <div className="flex items-center space-x-2">
+                  <Link href="/catalog">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="haptic-feedback text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl"
+                    >
+                      <Package className="h-4 w-4" />
+                    </Button>
+                  </Link>
                   <Button
                     variant="ghost"
                     size="sm"
