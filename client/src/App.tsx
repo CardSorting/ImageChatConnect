@@ -9,19 +9,24 @@ import Chat from "@/pages/chat";
 import Catalog from "@/pages/catalog";
 import CategoryPage from "@/pages/category";
 import ProductPage from "@/pages/product";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 function Router() {
+  const isMobile = useIsMobile();
+  
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <Navigation />
-      <Switch>
-        <Route path="/" component={Chat} />
-        <Route path="/chat" component={Chat} />
-        <Route path="/catalog" component={Catalog} />
-        <Route path="/catalog/:slug" component={CategoryPage} />
-        <Route path="/products/:slug" component={ProductPage} />
-        <Route component={NotFound} />
-      </Switch>
+      <div className={isMobile ? "pb-20" : ""}>
+        <Switch>
+          <Route path="/" component={Chat} />
+          <Route path="/chat" component={Chat} />
+          <Route path="/catalog" component={Catalog} />
+          <Route path="/catalog/:slug" component={CategoryPage} />
+          <Route path="/products/:slug" component={ProductPage} />
+          <Route component={NotFound} />
+        </Switch>
+      </div>
     </div>
   );
 }
