@@ -68,9 +68,24 @@ export default function ChatContainer() {
     },
     enabled: !!activeSessionId,
     staleTime: 0, // Always fetch fresh data when invalidated
-    refetchInterval: false,
     refetchOnWindowFocus: false,
   });
+
+  // Auto-refresh when there are processing messages
+  useEffect(() => {
+    const hasProcessing = messages.some(msg => 
+      msg.type === "processing" || 
+      (msg.image && msg.image.status === "processing")
+    );
+
+    if (hasProcessing) {
+      const interval = setInterval(() => {
+        refetchMessages();
+      }, 2000);
+
+      return () => clearInterval(interval);
+    }
+  }, [messages, refetchMessages]);
 
   // Create new session mutation
   const createSessionMutation = useMutation({

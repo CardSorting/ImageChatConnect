@@ -97,6 +97,11 @@ export default function ProductPage() {
         description: "Your image is being processed with AI magic...",
       });
       setIsProcessing(true);
+      
+      // Invalidate chat messages cache to force refresh
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/sessions"] });
+      
       // Redirect to chat to see the result
       setTimeout(() => {
         setLocation("/chat");
