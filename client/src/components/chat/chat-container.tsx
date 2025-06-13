@@ -591,8 +591,10 @@ export default function ChatContainer({
 
         {/* Chat Input (only show on chat tab for mobile) */}
         {(!isMobile || activeTab === 'chat') && (
-          <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-            <div className="max-w-3xl mx-auto">
+          <div className={`border-t border-gray-200 dark:border-gray-700 ${
+            isMobile ? 'bg-white dark:bg-gray-900' : 'bg-white dark:bg-gray-800'
+          }`}>
+            <div className={isMobile ? '' : 'max-w-3xl mx-auto'}>
               <ChatInput 
                 sessionId={activeSessionId} 
                 onMessageSent={() => {
