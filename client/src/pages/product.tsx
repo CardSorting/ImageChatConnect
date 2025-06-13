@@ -38,17 +38,10 @@ export default function ProductPage() {
   const { slug } = useParams<{ slug: string }>();
   const [, setLocation] = useLocation();
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [customPrompt, setCustomPrompt] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [processedImage, setProcessedImage] = useState<string | null>(null);
-  const [processingStatus, setProcessingStatus] = useState<string>("");
-  const [ws, setWs] = useState<WebSocket | null>(null);
-  const [customizationId, setCustomizationId] = useState<number | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const queryClient = useQueryClient();
 
   const { data: product, isLoading: productLoading } = useQuery<Product>({
     queryKey: ["/api/products", slug],
@@ -78,116 +71,58 @@ export default function ProductPage() {
     return allCategories?.find(c => c.path === `Catalog/${mainCategoryName}`);
   })();
 
-  // WebSocket connection for real-time customization updates
-  useEffect(() => {
-    if (!customizationId) return;
 
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const host = window.location.hostname;
-    const port = window.location.port || (protocol === "wss:" ? "443" : "80");
-    const wsUrl = `${protocol}//${host}:${port}/ws`;
-    
-    console.log(`Attempting WebSocket connection to: ${wsUrl}`);
-    const socket = new WebSocket(wsUrl);
 
-    socket.onopen = () => {
-      console.log("WebSocket connected for product customization");
-      socket.send(JSON.stringify({
-        type: 'subscribe',
-        sessionId: customizationId
-      }));
-      setWs(socket);
-    };
-
-    socket.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        
-        if (data.type === 'ai_processing_complete' && data.customizationId === customizationId) {
-          setProcessedImage(data.imageUrl);
-          setIsProcessing(false);
-          setProcessingStatus("Customization complete!");
-          
-          toast({
-            title: "AI Customization Complete!",
-            description: "Your personalized design is ready.",
-          });
-        } else if (data.type === 'ai_processing_error' && data.customizationId === customizationId) {
-          setIsProcessing(false);
-          setProcessingStatus("Processing failed");
-          
-          toast({
-            title: "Customization Failed",
-            description: "Please try again with a different image or prompt.",
-            variant: "destructive",
-          });
-        }
-      } catch (error) {
-        console.error("WebSocket message error:", error);
-      }
-    };
-
-    socket.onclose = () => {
-      console.log("WebSocket disconnected");
-      setWs(null);
-    };
-
-    socket.onerror = (error) => {
-      console.error("WebSocket error:", error);
-    };
-
-    return () => {
-      socket.close();
-      setWs(null);
-    };
-  }, [customizationId, toast]);
-
-  const uploadMutation = useMutation({
+  // Create chat session and redirect for customization
+  const createChatAndCustomize = useMutation({
     mutationFn: async ({ file, prompt }: { file: File; prompt: string }) => {
       if (!product) throw new Error("Product not found");
       
+      // First create a new chat session
+      const sessionResponse = await fetch("/api/chat/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+      });
+      
+      if (!sessionResponse.ok) throw new Error("Failed to create chat session");
+      const session = await sessionResponse.json();
+      
+      // Then upload the image with product context to the chat
       const formData = new FormData();
       formData.append('image', file);
-      formData.append('prompt', prompt);
+      formData.append('prompt', `${prompt}\n\nProduct context: Customizing "${product.name}" - ${product.description}`);
+      formData.append('sessionId', session.id.toString());
       formData.append('productId', product.id.toString());
 
-      const response = await fetch("/api/product/customize", {
+      const uploadResponse = await fetch("/api/chat/upload", {
         method: "POST",
         body: formData,
       });
 
-      if (!response.ok) throw new Error("Customization failed");
-      return response.json();
+      if (!uploadResponse.ok) throw new Error("Upload failed");
+      
+      return { sessionId: session.id };
     },
     onSuccess: (data) => {
-      setCustomizationId(data.customizationId);
-      setIsProcessing(true);
-      setProcessingStatus("Processing your design with AI...");
-      setProcessedImage(null);
-      
       toast({
-        title: "Processing Started",
-        description: "AI is customizing your design. Please wait...",
+        title: "Redirecting to Chat",
+        description: "Your customization request has been started in a new chat session.",
       });
+      
+      // Redirect to chat page
+      setLocation('/chat');
     },
     onError: (error: Error) => {
       toast({
-        title: "Customization failed",
+        title: "Failed to start customization",
         description: error.message,
         variant: "destructive",
       });
-      setIsProcessing(false);
-      setProcessingStatus("");
     },
   });
 
   const handleFileSelect = useCallback((file: File) => {
     setSelectedImage(file);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string);
-    };
-    reader.readAsDataURL(file);
   }, []);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -214,9 +149,9 @@ export default function ProductPage() {
 
   const handleCustomizeClick = useCallback(() => {
     if (selectedImage && customPrompt.trim()) {
-      uploadMutation.mutate({ file: selectedImage, prompt: customPrompt });
+      createChatAndCustomize.mutate({ file: selectedImage, prompt: customPrompt });
     }
-  }, [selectedImage, customPrompt, uploadMutation]);
+  }, [selectedImage, customPrompt, createChatAndCustomize]);
 
   if (productLoading) {
     return (
@@ -265,83 +200,19 @@ export default function ProductPage() {
       <div className="max-w-4xl mx-auto">
         {/* Main Product Display with Drag & Drop */}
         <div className="relative">
-          {processedImage ? (
-            /* Processed Result */
-            <div className="text-center space-y-6">
-              <div className="relative inline-block">
-                <img
-                  src={processedImage}
-                  alt="AI Customized Design"
-                  className="max-w-full h-auto rounded-lg shadow-xl"
-                  loading="lazy"
-                />
-                <Badge className="absolute top-4 right-4 bg-green-500 text-white">
-                  <Wand2 className="h-3 w-3 mr-1" />
-                  AI Enhanced
-                </Badge>
-              </div>
-              <div className="flex gap-4 justify-center">
-                <Button 
-                  onClick={() => {
-                    const link = document.createElement('a');
-                    link.href = processedImage;
-                    link.download = `customized-${product.name.toLowerCase().replace(/\s+/g, '-')}.jpg`;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                  }}
-                  size="lg"
-                >
-                  Download Design
-                </Button>
-                <Button 
-                  variant="outline"
-                  size="lg"
-                  onClick={() => {
-                    setProcessedImage(null);
-                    setSelectedImage(null);
-                    setImagePreview(null);
-                    setCustomPrompt("");
-                    setCustomizationId(null);
-                    setIsProcessing(false);
-                    setProcessingStatus("");
-                    if (fileInputRef.current) {
-                      fileInputRef.current.value = '';
-                    }
-                    if (ws) {
-                      ws.close();
-                      setWs(null);
-                    }
-                  }}
-                >
-                  Create New
-                </Button>
-              </div>
-            </div>
-          ) : isProcessing ? (
-            /* Processing State */
-            <div className="text-center space-y-6 py-16">
-              <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-500 border-t-transparent mx-auto"></div>
-              <div>
-                <h3 className="text-xl font-semibold text-purple-700 dark:text-purple-300">AI Processing</h3>
-                <p className="text-gray-600 dark:text-gray-400">{processingStatus}</p>
-              </div>
-            </div>
-          ) : (
-            /* Upload State */
-            <div 
-              className={`relative border-2 border-dashed rounded-lg transition-colors cursor-pointer ${
-                isDragOver
-                  ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/10'
-                  : selectedImage 
-                    ? 'border-green-500 bg-green-50 dark:bg-green-900/10' 
-                    : 'border-gray-300 dark:border-gray-600 hover:border-purple-500'
-              }`}
-              onDrop={handleDrop}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onClick={() => fileInputRef.current?.click()}
-            >
+          <div 
+            className={`relative border-2 border-dashed rounded-lg transition-colors cursor-pointer ${
+              isDragOver
+                ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/10'
+                : selectedImage 
+                  ? 'border-green-500 bg-green-50 dark:bg-green-900/10' 
+                  : 'border-gray-300 dark:border-gray-600 hover:border-purple-500'
+            }`}
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onClick={() => fileInputRef.current?.click()}
+          >
               <div className="relative">
                 <img
                   src={product.image}
