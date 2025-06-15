@@ -211,10 +211,7 @@ export default function CategoryPage() {
                         <p className="text-sm text-gray-600 dark:text-gray-300 mb-3 line-clamp-2">
                           {product.description}
                         </p>
-                        <div className="flex items-center justify-between">
-                          <span className="text-lg font-bold text-primary">
-                            ${product.price}
-                          </span>
+                        <div className="flex items-center justify-end">
                           <Badge variant="outline" className="text-xs">
                             Customize
                           </Badge>
@@ -251,9 +248,6 @@ export default function CategoryPage() {
                                 Customize
                               </Badge>
                             </div>
-                            <span className="text-lg font-bold text-primary ml-4">
-                              ${product.price}
-                            </span>
                           </div>
                         </div>
                       </div>

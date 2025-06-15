@@ -241,7 +241,6 @@ export default function ProductPage() {
         {/* Product Information */}
         <div className="mt-8 text-center">
           <h1 className="text-3xl font-bold mb-2">{product.name}</h1>
-          <p className="text-xl text-primary font-semibold mb-4">{product.price}</p>
           <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">{product.description}</p>
         </div>
 
