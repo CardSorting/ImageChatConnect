@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated } from "./stackAuth";
 import multer from "multer";
 import { fal } from "@fal-ai/client";
 import { insertMessageSchema, insertImageSchema } from "@shared/schema";
@@ -51,7 +51,7 @@ function broadcastToSession(sessionId: number, data: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Setup Replit Auth middleware
+  // Setup Stack Auth middleware
   await setupAuth(app);
 
   // Enterprise-grade middleware stack with development-optimized CSP
@@ -62,7 +62,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       directives: {
         defaultSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://replit.com"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://api.stack-auth.com"],
         imgSrc: ["'self'", "data:", "https:", "blob:"],
         connectSrc: ["'self'", "wss:", "https:", "ws:"],
         fontSrc: ["'self'", "data:"],

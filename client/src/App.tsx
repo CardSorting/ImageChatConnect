@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { StackHandler } from "@stackframe/stack";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import Navigation from "@/components/navigation";
@@ -45,6 +46,9 @@ function Router() {
       {!isMobile && <Navigation />}
       
       <Switch>
+        <Route path="/handler/:rest*">
+          <StackHandler fullPage />
+        </Route>
         <Route path="/">
           <div className={!isMobile ? "pt-16" : ""}>
             <Home />

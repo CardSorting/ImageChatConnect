@@ -1,24 +1,21 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Palette, Package, Sparkles, LogOut } from "lucide-react";
+import { Palette, Package, Sparkles } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuth } from "@/hooks/useAuth";
+import { UserButton } from "@stackframe/stack";
 
 export default function Navigation() {
   const [location] = useLocation();
   const isMobile = useIsMobile();
-  const { user } = useAuth() as { user: { firstName?: string; email?: string } | null };
+  const { user } = useAuth();
 
   const isActive = (path: string) => {
     if (path === "/" && (location === "/" || location === "/chat")) return true;
     if (path === "/catalog" && location.startsWith("/catalog")) return true;
     if (path === "/products" && location.startsWith("/products")) return true;
     return location === path;
-  };
-
-  const handleLogout = () => {
-    window.location.href = "/api/logout";
   };
 
   return (
@@ -65,22 +62,7 @@ export default function Navigation() {
 
             {/* User Actions */}
             <div className="flex items-center space-x-4">
-              {user && (
-                <>
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {user.firstName || user.email || 'User'}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleLogout}
-                    className="flex items-center space-x-2"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span>Logout</span>
-                  </Button>
-                </>
-              )}
+              <UserButton />
             </div>
           </div>
         </div>

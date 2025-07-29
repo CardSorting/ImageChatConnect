@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
 import compression from "compression";
 import helmet from "helmet";
@@ -247,11 +248,10 @@ app.use((req, res, next) => {
   process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
   process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
-  const port = 5000;
+  const port = process.env.PORT ? parseInt(process.env.PORT) : 3001;
   server.listen({
     port,
-    host: "0.0.0.0",
-    reusePort: true,
+    host: "localhost",
   }, () => {
     log(`🚀 DreamBeesArt server running on port ${port}`);
     log(`📊 Health check available at http://localhost:${port}/health`);

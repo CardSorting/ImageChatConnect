@@ -1,14 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useUser } from "@stackframe/stack";
 
 export function useAuth() {
-  const { data: user, isLoading } = useQuery({
-    queryKey: ["/api/auth/user"],
-    retry: false,
-  });
+  const user = useUser();
 
   return {
     user,
-    isLoading,
+    isLoading: false, // Stack handles loading internally
     isAuthenticated: !!user,
   };
 }
